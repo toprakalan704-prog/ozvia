@@ -26,7 +26,7 @@ There is no Ozvia server, no account, no ads, no payments and no analytics. Your
 
 ## Requirements
 
-Android 13 or later.
+Android 17 only (API 37).
 
 ## Install
 

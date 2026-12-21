@@ -65,7 +65,7 @@ footer{padding:40px 0 60px;color:var(--mu);font-size:14px;border-top:1px solid v
 <a class="btn primary" id="dl" href="#install" aria-disabled="true" data-i="dlSoon">First release coming soon</a>
 <a class="btn ghost" href="#how" data-i="howBtn">How it works</a>
 </div>
-<p class="small" id="dlinfo" data-i="req">Android 13 or later · Free</p>
+<p class="small" id="dlinfo" data-i="req">Android 17 · Free</p>
 </div>
 <div class="phone" aria-hidden="true">
 <div class="orb"><div><svg width="70" height="70" viewBox="0 0 108 108"><rect x="46" y="8" width="16" height="36" rx="8" fill="currentColor"/><rect x="46" y="64" width="16" height="36" rx="8" fill="currentColor"/><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36" fill="none" stroke="#0FA36A" stroke-width="11" stroke-linecap="round"/></svg></div></div>
@@ -120,7 +120,7 @@ const RELEASE = null;
 
 const TR = {
   h1:"Ağ filtrelerini aş. Telefonunda.", lead:"Ozvia bağlantılarının başlangıcını değiştirir, böylece filtreler hangi siteyi açtığını okuyamaz. Sunucu yok, hesap yok, reklam yok.",
-  dlSoon:"İlk sürüm çok yakında", howBtn:"Nasıl çalışır", req:"Android 13 veya üstü · Ücretsiz", prot:"Korunuyor", run:"11:08'dir çalışıyor", chipM:"Yöntem<b>Dengeli</b>",
+  dlSoon:"İlk sürüm çok yakında", howBtn:"Nasıl çalışır", req:"Android 17 · Ücretsiz", prot:"Korunuyor", run:"11:08'dir çalışıyor", chipM:"Yöntem<b>Dengeli</b>",
   whatH:"Ne yapar", f1h:"Çalışanı bulur", f1p:"Çalıştır'a dokun. Ozvia seçtiğin sitelerde her yöntemi dener ve senin ağında çalışanı kullanır.",
   f2h:"Telefonunda kalır", f2p:"Arada sunucu yok; hızın düşmez ve trafiğini başka kimse görmez.",
   f3h:"Uygulamaları sen seç", f3p:"Yalnızca bazı uygulamalar için aç ya da bazılarını dışarıda bırak. DNS şifreli olarak seçtiğin sağlayıcıya gider: Cloudflare, Quad9, Google, AdGuard, Mullvad ya da kendi sunucun.",
@@ -147,7 +147,7 @@ function setRelease(){
   const a = document.getElementById('dl');
   a.href = RELEASE.apk; a.removeAttribute('aria-disabled');
   a.textContent = (lang === 'tr' ? 'APK indir · v' : 'Download APK · v') + RELEASE.version;
-  document.getElementById('dlinfo').textContent = (lang === 'tr' ? 'Android 13 veya üstü · ' : 'Android 13 or later · ') + RELEASE.size;
+  document.getElementById('dlinfo').textContent = (lang === 'tr' ? 'Android 17 · ' : 'Android 17 · ') + RELEASE.size;
   document.getElementById('cert').textContent = RELEASE.cert;
 }
 document.getElementById('lang').addEventListener('click', () => apply(lang === 'tr' ? 'en' : 'tr'));

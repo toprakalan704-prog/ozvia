@@ -13,7 +13,8 @@
 
 ## 0.3.1 (NexShield)
 
-- Minimum Android version is now 13 (API 33). Code for older versions was removed, and the Android 12+ splash screen is always used.
+- Android 17 (API 37) only: minSdk, targetSdk and compileSdk are all 37. Code paths for older versions were removed.
+- Toolchain: AGP 9.5.3 with built-in Kotlin, Kotlin 2.5.0, Gradle 9.9.4, Compose BOM 2026.08.00, Robolectric 4.18.1.
 
 ## 0.3.0 (NexShield)
 
