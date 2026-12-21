@@ -43,6 +43,12 @@ jobs:
               for k in tot: tot[k] += v[k]
               print(f"| {r.get('name').split('.')[-1]} | {v['tests']} | {v['failures']} | {v['errors']} | {v['skipped']} |")
           print(f"| **Total** | **{tot['tests']}** | **{tot['failures']}** | **{tot['errors']}** | **{tot['skipped']}** |")
+          # First lines of each failure, so they can be read straight from the log
+          for f in sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml")):
+              for tc in E.parse(f).getroot().iter("testcase"):
+                  for bad in list(tc.iter("failure")) + list(tc.iter("error")):
+                      text = (bad.get("message") or "") + "\n" + (bad.text or "")
+                      print(f"\n**{tc.get('classname').split('.')[-1]}.{tc.get('name')}**\n```\n" + "\n".join(text.strip().splitlines()[:12]) + "\n```")
           PY
 
       - name: Build debug APK
