@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ozvia brand strings. Delete app_name from your old strings.xml so there is only one. -->
+<resources>
+    <string name="app_name">Ozvia</string>
+    <string name="tagline">Local · Private · Free</string>
+    <string name="vpn_session_name">Ozvia (on this device)</string>
+    <string name="tile_label">Ozvia</string>
+
+    <!-- Shown in Settings › About › What leaves your phone. Keep it this plain. -->
+    <string name="about_privacy_title">What leaves your phone</string>
+    <string name="about_privacy_body">Nothing goes to us. Ozvia has no servers, no account, no ads and no analytics. Your traffic goes straight to the sites you visit; Ozvia only changes how the first packets are cut so filters can\'t read the site name. DNS lookups go to the DNS provider you pick (Cloudflare, Google or Quad9) over HTTPS.</string>
+    <string name="about_not_vpn">Ozvia is not a VPN service. It does not hide your IP address or make you anonymous. Android shows a key icon because Ozvia uses Android\'s local VPN feature to see your traffic on the phone itself.</string>
+</resources>

@@ -1,0 +1,18 @@
+# Never commit signing keys or their passwords
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
