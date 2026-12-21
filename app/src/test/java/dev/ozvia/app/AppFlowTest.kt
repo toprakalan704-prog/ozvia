@@ -27,7 +27,7 @@ import java.time.Duration
  * the welcome screen, every tab, the connect button and the VPN service's start and stop paths.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi")
+@Config(sdk = [37], qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppFlowTest {
 

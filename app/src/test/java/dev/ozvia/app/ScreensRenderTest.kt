@@ -33,7 +33,7 @@ import kotlin.math.sin
 
 /** Renders every screen to docs/screens so the design can be reviewed without a phone. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w393dp-h852dp-xxhdpi")
+@Config(sdk = [37], qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ScreensRenderTest {
 
