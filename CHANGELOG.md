@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.4.0 (in progress, not released)
+
+- **Renamed to Ozvia** (package `dev.ozvia.app`). Android treats it as a new app; uninstall NexShield test builds first.
+- New logo, launcher icon (with themed icon), notification and tile icons. The intro animation now closes the gap in the wall and draws the path through it.
+- One UI-style palette: grey pages with flat white cards in light mode, true black in dark mode, one brand green everywhere. New components in `ui/OneUi.kt` for migrating screens.
+- **Fixed:** "Some requests failed" appeared on Home after the first failure of any kind. Connections that the app itself cancelled, and IPv6 attempts on networks without IPv6, were counted as failures. They're now counted apart (`FailureClassifier`), and the warning only shows when at least 10 real failures make up over 25% of attempts.
+- A full flow table now counts as "dropped", not "failed".
+- The boot receiver is no longer exported.
+- Release builds are never signed with the debug key; they're signed with the real key from environment variables or left unsigned.
+- CI builds and tests every push; tagged releases are created as drafts.
+
+## 0.3.1 (NexShield)
+
+- Minimum Android version is now 13 (API 33). Code for older versions was removed, and the Android 12+ splash screen is always used.
+
+## 0.3.0 (NexShield)
+
+- **Fixed:** encrypted DNS (DoH/DoT) could fail its certificate check and leave apps with no internet once the shield was on. The hostname check is now built in.
+- **Fixed:** an error on any background thread (TUN reader, relay, DNS, timers) could close the whole app. These errors are now caught, logged, and only close the affected connection.
+- **Fixed:** the service no longer restarts itself in a crash loop (START_NOT_STICKY). Starting the foreground service and the tunnel is guarded, and failures show as an error on Home instead of a crash.
+- The release build is not shrunk (no R8) until it has been checked on real phones.
+- New look: graphite with one mint accent, four tabs (Home, Bypass, Apps, Settings). The activity log is under Settings.

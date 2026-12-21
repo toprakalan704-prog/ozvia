@@ -14,11 +14,17 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-appl
 <li>Ozvia does <strong>not</strong> read the content of your connections. Most of it is encrypted (HTTPS), and Ozvia doesn't decrypt anything.</li>
 </ul>
 <h2>DNS</h2>
-<p>To find a site's address, Ozvia sends DNS lookups over HTTPS to the provider you choose in Settings: Cloudflare (1.1.1.1), Google (dns.google) or Quad9 (dns.quad9.net). That provider sees which domain names you look up, as your normal DNS provider would. Their own privacy policies apply. You can change the provider at any time.</p>
+<p>To find a site's address, Ozvia sends DNS lookups to the provider you choose in the app: Cloudflare, Quad9, Google, AdGuard, Mullvad, Cloudflare Family, or a custom server you enter. Encrypted DNS (DoH or DoT) is the default; plain DNS is only used if you pick it. That provider sees which domain names you look up, as your normal DNS provider would, and their own privacy policy applies. You can change it at any time.</p>
+<h2>Other requests the app makes itself</h2>
+<ul>
+<li><strong>Finder</strong>, only when you tap Run: a TLS handshake and an HTTP <code>HEAD</code> request to each site in your own list, to see which method works on your network.</li>
+<li>Nothing else: no update checks, no telemetry, no crash uploads.</li>
+</ul>
 <h2>Data kept on your phone</h2>
 <ul>
 <li>Your settings (method, DNS choice, app list, toggles).</li>
-<li>An activity log of recent events, such as "connected" or "method changed". It stays on the phone, is never uploaded, and you can clear it in Settings.</li>
+<li>An activity log of recent events, such as "connected" or "method changed". It stays on the phone, is never uploaded, and you can clear it in Settings. A DNS query log exists but is off unless you turn it on.</li>
+<li>If the app crashes, a crash report is saved on the phone. Home shows it on the next launch; you can share it yourself or dismiss it. Nothing is sent automatically.</li>
 </ul>
 <p>Ozvia turns off Android backups (<code>allowBackup="false"</code>), so none of this is copied to cloud backups.</p>
 <h2>Permissions and why</h2>
@@ -45,10 +51,6 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-appl
 <tr>
 <td>Run at startup</td>
 <td>Only if you turn on "Start on boot"</td>
-</tr>
-<tr>
-<td>Local network</td>
-<td>So devices on your Wi-Fi (printers, casting) keep working</td>
 </tr>
 </tbody>
 </table>

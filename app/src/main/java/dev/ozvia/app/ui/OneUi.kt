@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
+
 
 /* ------------------------------------------------ Collapsing large-title page */
 
@@ -100,7 +100,7 @@ fun OneUiPage(
         }
 
         // Header drawn on top, same colour as the page so cards slide under it.
-        val headerH = lerp(expanded.value, collapsed.value, fraction).dp
+        val headerH = (expanded.value + (collapsed.value - expanded.value) * fraction).dp
         Box(
             Modifier
                 .fillMaxWidth()

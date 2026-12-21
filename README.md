@@ -1,42 +1,59 @@
 # Ozvia
 
-**Local · Private · Free.** An Android app that gets you past network filters (DPI), entirely on your phone.
+**Local · Private · Free.** An Android app that gets you past DPI (deep packet inspection) filtering, entirely on your phone. Formerly NexShield.
 
-Ozvia changes how the first packets of each connection are split so that filters can't read which site you're opening. There's no server, no account, no ads and no analytics, and your traffic never goes through anyone else's computer.
+There is no Ozvia server, no account, no ads, no payments and no analytics. Your traffic never goes through anyone else's computer.
 
-> Ozvia is **not** a VPN service. It doesn't hide your IP address or make you anonymous. Android shows a key icon only because Ozvia uses Android's local VPN feature.
+> Ozvia is **not** a VPN service. It doesn't hide your IP address or location and doesn't encrypt traffic beyond what apps already do. Android shows a key icon only because Ozvia uses Android's local VPN feature.
 
-## Features
+## What it does
 
-- **Find what works here:** tests each method against the sites you choose and picks the one that works on your network.
-- **Presets:** Balanced, Light and more, each with a plain-language description.
-- **Per-app control:** include only some apps, or exclude some.
-- **Encrypted DNS:** Cloudflare, Google or Quad9 over HTTPS.
-- **Live speed** in the notification, a Quick Settings tile, and start on boot.
-- One UI-style design, light and dark.
+- **Local tunnel.** Uses Android's `VpnService`, but nothing is sent to a remote server. Each TCP connection is re-opened from the phone and its first packets are reshaped so filters can't read them.
+- **Desync methods.** Split, Disorder (low TTL), OOB, TLS record split, TLS record + split or Chunks, with the split at the SNI, an offset or the host. HTTP host tricks too.
+- **Presets:** Balanced, Light, Strong, Chunks and DNS only.
+- **Finder** tries each method against sites you list and picks the one that works best.
+- **Encrypted DNS** (DoH or DoT) with Cloudflare, Quad9, Google, AdGuard (and Family), Mullvad (and ad-block), Cloudflare Family, or a custom server. Built-in providers are reached at known server IPs and their certificates are checked against the provider's hostname.
+- **Blocking:** a built-in ad and tracker list, your own block and allow lists, and an option to block QUIC so apps fall back to TCP, where desync works.
+- **Per-app rules:** tunnel every app except the ones you pick, or only the ones you pick.
+- **UDP and IPv6 are relayed**, not dropped, so calls and games keep working.
+- **Live dashboard**, Quick Settings tile, start on boot, Always-on VPN support, light and dark themes.
+- **Local crash report**, shown on the next launch. Nothing is sent automatically.
+
+## What it can't do
+
+- Get past blocks that drop traffic by IP address.
+- Work if Android's "Private DNS" overrides it. Set Private DNS to Off or Automatic.
 
 ## Requirements
 
-Android 17 or later.
+Android 13 or later.
 
-## Privacy
+## Install
 
-See [PRIVACY.md](PRIVACY.md). In short: nothing leaves your phone except your normal traffic and the DNS lookups you choose.
+The easiest way is [Obtainium](https://github.com/ImranR98/Obtainium): add this repository's link and you'll get updates straight from the releases. You can also download the APK from Releases or from [ozvia-vert.vercel.app](https://ozvia-vert.vercel.app).
 
-## Verify the download
+### Verify the download
 
-Every release lists the APK's SHA-256 checksum and signing certificate fingerprint. Before installing, check that they match:
+Each release lists the APK's SHA-256 and the signing certificate fingerprint. Check both:
 
 ```
 sha256sum ozvia-<version>.apk
 apksigner verify --print-certs ozvia-<version>.apk
 ```
 
-Signing certificate SHA-256: `[PASTE YOUR RELEASE CERT FINGERPRINT]`
+Signing certificate SHA-256: `published with the first release`
 
-## Reporting a security problem
+## Build
 
-See [SECURITY.md](SECURITY.md).
+```
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Release builds are only signed with the real key, via environment variables. See [SIGNING.md](SIGNING.md). `.github/workflows/ci.yml` builds and tests every push; `release.yml` makes a **draft** release when a `v*` tag is pushed.
+
+## Privacy and security
+
+[PRIVACY.md](PRIVACY.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
 
 ## Made by
 

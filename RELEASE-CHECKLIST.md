@@ -1,4 +1,14 @@
-# From NexShield 0.3.7 to Ozvia 0.4: what to change
+# Ozvia 0.4 release checklist
+
+## Status (21 Dec 2026)
+
+Done in the repo: rename to `dev.ozvia.app` (0.4.0, versionCode 40), new icons and logo, merged theme, failure-count fix wired in, boot receiver not exported, release signing from environment only, CI on every push, draft-only release workflow, privacy policy corrected against the code.
+
+Still open: **release key + GitHub secrets (sections 2 and 3 of SIGNING.md)**, device testing (section 5), and porting anything from 0.3.7 that isn't in the 0.3.1 source this repo was built from (DNS over TCP, local-network permission, Android 17 target).
+
+---
+
+# Original checklist (from the 0.3.7 APK audit)
 
 Everything below comes from auditing `NexShield-Test-0.3.7.apk` plus the redesign. The items marked **must** come before anyone outside your family installs it.
 

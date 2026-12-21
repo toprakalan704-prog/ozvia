@@ -16,3 +16,6 @@ captures/
 .cxx/
 *.apk
 *.aab
+
+# Kotlin compiler session data
+.kotlin/

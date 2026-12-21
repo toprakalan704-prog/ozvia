@@ -1,6 +1,6 @@
 # Ozvia privacy policy
 
-Last updated: [DATE]
+Last updated: 21 December 2026
 
 Ozvia is an Android app made by Toprak ("Prime"), a solo developer in Turkey. This policy covers the Ozvia app only.
 
@@ -18,12 +18,18 @@ Ozvia uses Android's VPN feature (`VpnService`) to handle your phone's internet 
 
 ## DNS
 
-To find a site's address, Ozvia sends DNS lookups over HTTPS to the provider you choose in Settings: Cloudflare (1.1.1.1), Google (dns.google) or Quad9 (dns.quad9.net). That provider sees which domain names you look up, as your normal DNS provider would. Their own privacy policies apply. You can change the provider at any time.
+To find a site's address, Ozvia sends DNS lookups to the provider you choose in the app: Cloudflare, Quad9, Google, AdGuard, Mullvad, Cloudflare Family, or a custom server you enter. Encrypted DNS (DoH or DoT) is the default; plain DNS is only used if you pick it. That provider sees which domain names you look up, as your normal DNS provider would, and their own privacy policy applies. You can change it at any time.
+
+## Other requests the app makes itself
+
+- **Finder**, only when you tap Run: a TLS handshake and an HTTP `HEAD` request to each site in your own list, to see which method works on your network.
+- Nothing else: no update checks, no telemetry, no crash uploads.
 
 ## Data kept on your phone
 
 - Your settings (method, DNS choice, app list, toggles).
-- An activity log of recent events, such as "connected" or "method changed". It stays on the phone, is never uploaded, and you can clear it in Settings.
+- An activity log of recent events, such as "connected" or "method changed". It stays on the phone, is never uploaded, and you can clear it in Settings. A DNS query log exists but is off unless you turn it on.
+- If the app crashes, a crash report is saved on the phone. Home shows it on the next launch; you can share it yourself or dismiss it. Nothing is sent automatically.
 
 Ozvia turns off Android backups (`allowBackup="false"`), so none of this is copied to cloud backups.
 
@@ -35,7 +41,6 @@ Ozvia turns off Android backups (`allowBackup="false"`), so none of this is copi
 | VPN (`BIND_VPN_SERVICE`) | Android's way to let Ozvia handle traffic on the phone |
 | Foreground service, notifications | Keeps Ozvia running and shows live speed in the notification |
 | Run at startup | Only if you turn on "Start on boot" |
-| Local network | So devices on your Wi-Fi (printers, casting) keep working |
 
 ## Children
 
@@ -47,4 +52,4 @@ If this policy ever changes, the new version will be in the app and at https://o
 
 ## Contact
 
-[YOUR EMAIL]
+Contact details will be added with the first release.

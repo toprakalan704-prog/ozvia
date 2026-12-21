@@ -1,0 +1,59 @@
+# Builds Ozvia and runs the unit tests on every push and pull request.
+# No signing and no release here: that only happens in release.yml when you push a v* tag.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+          if-no-files-found: ignore
+
+      - name: Upload screenshots from the render tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: docs/screens/
+          if-no-files-found: ignore
+
+      - name: Upload debug APK (for testing on your own phone only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ozvia-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7

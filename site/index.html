@@ -65,7 +65,7 @@ footer{padding:40px 0 60px;color:var(--mu);font-size:14px;border-top:1px solid v
 <a class="btn primary" id="dl" href="#install" aria-disabled="true" data-i="dlSoon">First release coming soon</a>
 <a class="btn ghost" href="#how" data-i="howBtn">How it works</a>
 </div>
-<p class="small" id="dlinfo" data-i="req">Android 17 or later · Free</p>
+<p class="small" id="dlinfo" data-i="req">Android 13 or later · Free</p>
 </div>
 <div class="phone" aria-hidden="true">
 <div class="orb"><div><svg width="70" height="70" viewBox="0 0 108 108"><rect x="46" y="8" width="16" height="36" rx="8" fill="currentColor"/><rect x="46" y="64" width="16" height="36" rx="8" fill="currentColor"/><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36" fill="none" stroke="#0FA36A" stroke-width="11" stroke-linecap="round"/></svg></div></div>
@@ -80,7 +80,7 @@ footer{padding:40px 0 60px;color:var(--mu);font-size:14px;border-top:1px solid v
 <div class="grid">
 <div class="card"><h3 data-i="f1h">Finds what works</h3><p data-i="f1p">Tap Run. Ozvia tests each method on the sites you pick and uses the one that works on your network.</p></div>
 <div class="card"><h3 data-i="f2h">Stays on your phone</h3><p data-i="f2p">No server in the middle, so your speed doesn't drop and nobody else sees your traffic.</p></div>
-<div class="card"><h3 data-i="f3h">You choose the apps</h3><p data-i="f3p">Turn it on for some apps only, or leave some out. DNS goes encrypted to Cloudflare, Google or Quad9.</p></div>
+<div class="card"><h3 data-i="f3h">You choose the apps</h3><p data-i="f3p">Turn it on for some apps only, or leave some out. DNS goes encrypted to the provider you pick: Cloudflare, Quad9, Google, AdGuard, Mullvad or your own.</p></div>
 </div>
 </section>
 
@@ -120,10 +120,10 @@ const RELEASE = null;
 
 const TR = {
   h1:"Ağ filtrelerini aş. Telefonunda.", lead:"Ozvia bağlantılarının başlangıcını değiştirir, böylece filtreler hangi siteyi açtığını okuyamaz. Sunucu yok, hesap yok, reklam yok.",
-  dlSoon:"İlk sürüm çok yakında", howBtn:"Nasıl çalışır", req:"Android 17 veya üstü · Ücretsiz", prot:"Korunuyor", run:"11:08'dir çalışıyor", chipM:"Yöntem<b>Dengeli</b>",
+  dlSoon:"İlk sürüm çok yakında", howBtn:"Nasıl çalışır", req:"Android 13 veya üstü · Ücretsiz", prot:"Korunuyor", run:"11:08'dir çalışıyor", chipM:"Yöntem<b>Dengeli</b>",
   whatH:"Ne yapar", f1h:"Çalışanı bulur", f1p:"Çalıştır'a dokun. Ozvia seçtiğin sitelerde her yöntemi dener ve senin ağında çalışanı kullanır.",
   f2h:"Telefonunda kalır", f2p:"Arada sunucu yok; hızın düşmez ve trafiğini başka kimse görmez.",
-  f3h:"Uygulamaları sen seç", f3p:"Yalnızca bazı uygulamalar için aç ya da bazılarını dışarıda bırak. DNS şifreli olarak Cloudflare, Google veya Quad9'a gider.",
+  f3h:"Uygulamaları sen seç", f3p:"Yalnızca bazı uygulamalar için aç ya da bazılarını dışarıda bırak. DNS şifreli olarak seçtiğin sağlayıcıya gider: Cloudflare, Quad9, Google, AdGuard, Mullvad ya da kendi sunucun.",
   notH:"Ne olduğunu açıkça söyleyelim", notP:"Ozvia bir VPN hizmeti değildir. IP adresini gizlemez ve seni anonim yapmaz. Anahtar simgesi, Ozvia trafiği telefonun kendisinde işlemek için Android'in yerel VPN özelliğini kullandığı için görünür.",
   instH:"Kurulum", i1h:"En kolayı: Obtainium", i1p:"Obtainium'u kur, Uygulama Ekle'ye dokun ve Ozvia'nın GitHub bağlantısını yapıştır. Güncellemeler doğrudan kaynaktan otomatik gelir.",
   i2h:"Ya da doğrudan APK", i2p:"APK'yı bu sayfadan ya da GitHub Releases'tan indir, aç ve Android sorduğunda tarayıcının uygulama yüklemesine izin ver.",
@@ -147,7 +147,7 @@ function setRelease(){
   const a = document.getElementById('dl');
   a.href = RELEASE.apk; a.removeAttribute('aria-disabled');
   a.textContent = (lang === 'tr' ? 'APK indir · v' : 'Download APK · v') + RELEASE.version;
-  document.getElementById('dlinfo').textContent = (lang === 'tr' ? 'Android 17 veya üstü · ' : 'Android 17 or later · ') + RELEASE.size;
+  document.getElementById('dlinfo').textContent = (lang === 'tr' ? 'Android 13 veya üstü · ' : 'Android 13 or later · ') + RELEASE.size;
   document.getElementById('cert').textContent = RELEASE.cert;
 }
 document.getElementById('lang').addEventListener('click', () => apply(lang === 'tr' ? 'en' : 'tr'));

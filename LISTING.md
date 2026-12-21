@@ -16,7 +16,7 @@ Tap Run and Ozvia tests each method against the sites you choose, then uses the 
 • Find what works here: automatic method finder
 • Presets with plain explanations, plus full manual control
 • Choose which apps use Ozvia
-• Encrypted DNS: Cloudflare, Google or Quad9
+• Encrypted DNS: Cloudflare, Quad9, Google, AdGuard, Mullvad or your own server
 • Live speed in the notification and a Quick Settings tile
 • Light and dark themes
 
@@ -38,7 +38,7 @@ Ozvia, siteleri adlarını okuyarak engelleyen ağ filtrelerini aşmanı sağlar
 • Burada ne çalışıyor bul: otomatik yöntem bulucu
 • Sade açıklamalı hazır ayarlar ve tam manuel kontrol
 • Hangi uygulamaların Ozvia'yı kullanacağını seç
-• Şifreli DNS: Cloudflare, Google veya Quad9
+• Şifreli DNS: Cloudflare, Quad9, Google, AdGuard, Mullvad ya da kendi sunucun
 • Bildirimde canlı hız ve Hızlı Ayarlar kutucuğu
 • Açık ve koyu tema
 
