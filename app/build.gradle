@@ -45,7 +45,6 @@ android {
   unitTests.all {
    maxHeapSize = '2g'
    systemProperty 'renders.dir', rootProject.file('docs/screens').absolutePath
-   systemProperty 'roborazzi.test.record', 'true'
    systemProperty 'user.language', 'en'
    systemProperty 'user.country', 'US'
   }
@@ -61,5 +60,4 @@ dependencies {
  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
  testImplementation 'junit:junit:4.13.2'
  testImplementation 'org.robolectric:robolectric:4.18.1'
- testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.82.0'
 }

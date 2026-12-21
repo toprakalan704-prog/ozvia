@@ -1,5 +1,7 @@
 package dev.ozvia.app
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import androidx.activity.ComponentActivity
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.github.takahirom.roborazzi.captureRoboImage
 import dev.ozvia.app.data.LiveStats
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
@@ -63,8 +64,19 @@ class ScreensRenderTest {
         }
         repeat(3) { shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(800)) }
         val root = controller.get().findViewById<View>(android.R.id.content)
-        root.captureRoboImage(File(System.getProperty("renders.dir"), "$name.png").absolutePath)
+        snapshot(root, File(System.getProperty("renders.dir"), "$name.png"))
         controller.pause().stop().destroy()
+    }
+
+    // Draws the view tree into a bitmap with Robolectric's native graphics and saves a PNG.
+    // (Replaces Roborazzi, whose capture path goes through Espresso, which doesn't support Android 17 yet.)
+    private fun snapshot(view: View, out: File) {
+        check(view.width > 0 && view.height > 0) { "view not laid out" }
+        val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bmp))
+        out.parentFile?.mkdirs()
+        out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bmp.recycle()
     }
 
     @Test fun splash() = render("01-splash") { SplashFrame(0f, 1f, 1f, 1f) }
