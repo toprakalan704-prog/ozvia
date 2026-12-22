@@ -28,6 +28,8 @@ import dev.ozvia.app.data.Status
 import dev.ozvia.app.data.formatSpeed
 import dev.ozvia.app.engine.DefaultBlocklist
 import dev.ozvia.app.engine.DnsService
+import dev.ozvia.app.engine.DnsTcpSocket
+import dev.ozvia.app.engine.DnsWire
 import dev.ozvia.app.engine.DomainSet
 import dev.ozvia.app.engine.IpPacket
 import dev.ozvia.app.engine.PROTO_TCP
@@ -265,7 +267,7 @@ class OzviaVpnService : VpnService() {
                     dnsPool?.execute {
                         try {
                             val resp = dns.resolve(query) ?: return@execute
-                            for (p in PacketBuilder.udp(dst, src, 53, port, dev.ozvia.app.engine.DnsWire.fitUdp(query, resp), MTU)) sink.write(p)
+                            for (p in PacketBuilder.udp(dst, src, 53, port, DnsWire.fitUdp(query, resp), MTU)) sink.write(p)
                         } catch (_: Throwable) {
                             // A thrown error here would end the worker and, on Android, the app.
                         }
