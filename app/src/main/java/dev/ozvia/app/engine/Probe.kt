@@ -20,7 +20,7 @@ class StrategyProbe(private val hooks: SocketHooks, private val resolve: (String
     data class Result(val host: String, val method: DesyncMethod, val ok: Boolean, val millis: Long, val detail: String)
 
     fun probe(host: String, cfg: DesyncConfig, timeoutMs: Int = 7000): Result {
-        val start = System.currentTimeMillis()
+        val start = monotonicMs()
         var socket: Socket? = null
         return try {
             val addr = resolve(host)
@@ -31,9 +31,9 @@ class StrategyProbe(private val hooks: SocketHooks, private val resolve: (String
                 sslParameters = sslParameters.also { p -> p.serverNames = listOf(SNIHostName(host)) }
             }
             val status = handshakeAndHead(engine, socket, host, cfg, start + timeoutMs)
-            Result(host, cfg.method, true, System.currentTimeMillis() - start, status)
+            Result(host, cfg.method, true, monotonicMs() - start, status)
         } catch (e: Exception) {
-            Result(host, cfg.method, false, System.currentTimeMillis() - start, describe(e))
+            Result(host, cfg.method, false, monotonicMs() - start, describe(e))
         } finally {
             runCatching { socket?.close() }
         }
@@ -61,7 +61,7 @@ class StrategyProbe(private val hooks: SocketHooks, private val resolve: (String
         val readBuf = ByteArray(16 * 1024)
 
         fun readMore() {
-            if (System.currentTimeMillis() > deadline) throw java.net.SocketTimeoutException()
+            if (monotonicMs() > deadline) throw java.net.SocketTimeoutException()
             val n = input.read(readBuf)
             if (n < 0) throw java.net.SocketException("closed")
             if (netIn.remaining() < n) netIn = ByteBuffer.allocate(netIn.capacity() * 2 + n).put(netIn.flip() as ByteBuffer)

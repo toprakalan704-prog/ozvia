@@ -224,8 +224,8 @@ class PlainUpstream(private val servers: List<String>, private val hooks: Socket
                     val addr = InetAddress.getByName(ip)
                     s.send(DatagramPacket(msg, msg.size, addr, port))
                     val buf = ByteArray(4096)
-                    val deadline = System.currentTimeMillis() + 3000
-                    while (System.currentTimeMillis() < deadline) {
+                    val deadline = monotonicMs() + 3000
+                    while (monotonicMs() < deadline) {
                         val p = DatagramPacket(buf, buf.size)
                         s.receive(p)
                         if (p.length >= 2 && buf.u16(0) == msg.u16(0)) {

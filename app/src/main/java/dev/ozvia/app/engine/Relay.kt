@@ -56,6 +56,9 @@ fun interface EventSink { fun event(level: Int, message: String) }
  * Starts a daemon thread whose body can never take the app down. On Android an exception that escapes
  * any thread kills the whole process, so every engine thread goes through here.
  */
+/** For timeouts. Unlike the wall clock it never jumps when the phone corrects its time. */
+fun monotonicMs(): Long = System.nanoTime() / 1_000_000
+
 fun guardedThread(name: String, events: EventSink?, stack: Long = 0, body: () -> Unit): Thread =
     Thread(null, {
         try { body() } catch (t: Throwable) {
@@ -97,9 +100,9 @@ internal class ByteQueue(val capacity: Int) {
 
     /** Takes more bytes waiting at most [timeoutMs]; returns null on timeout/close. */
     fun takeWithin(timeoutMs: Long): ByteArray? = synchronized(lock) {
-        val deadline = System.currentTimeMillis() + timeoutMs
+        val deadline = monotonicMs() + timeoutMs
         while (chunks.isEmpty() && !closed) {
-            val left = deadline - System.currentTimeMillis()
+            val left = deadline - monotonicMs()
             if (left <= 0) return null
             lock.wait(left)
         }
@@ -118,7 +121,7 @@ class TcpRelay(
     private val stats: EngineStats,
     private val policy: () -> RelayPolicy,
     private val events: EventSink,
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = ::monotonicMs,
     /** Lets the engine answer a connection itself (DNS over TCP) instead of dialing out. */
     private val localSocket: (FlowKey) -> Socket? = { null },
 ) {
@@ -254,7 +257,8 @@ class TcpRelay(
             if (flow.state == State.CLOSED) return
             flow.lastActivity = clock()
             if (seg.has(TCP_ACK)) {
-                if (flow.state == State.SYN_RCVD && seg.ack == flow.sndNxt) flow.state = State.ESTABLISHED
+                // Not "== sndNxt": a server that speaks first may already have sent data by now.
+                if (flow.state == State.SYN_RCVD && Seq.diff(seg.ack, flow.sndUna) >= 0 && Seq.diff(seg.ack, flow.sndNxt) <= 0) flow.state = State.ESTABLISHED
                 onAck(flow, seg)
             }
             if (flow.state == State.CONNECTING) return // data before our SYN-ACK: client will retransmit

@@ -9,6 +9,7 @@
 - **New:** My cloud (optional). Save and restore settings on your own PCs, with Google, Microsoft or email sign-in. The server is in `/cloud`.
 - **Fixed:** Android 17 blocked the home network (casting, printers, LAN games) while Ozvia was on. It now asks for local network access.
 - The welcome screen no longer says ads are blocked by default. It's an option.
+- **Fixed:** connections could stall when the phone corrected its clock, or when a server sent data first.
 - **Fixed:** DNS over TCP now works. It used to be refused, so large DNS answers could fail. It goes through the same filters and encrypted DNS as normal lookups (`DnsTcpSocket`), without opening a port.
 - DNS answers that are too big for the app that asked are marked as truncated, so the app retries over TCP. Plain DNS upstreams do the same.
 - Home and the notification say "On" instead of "Protected": Ozvia doesn't hide your IP address or encrypt all traffic.

@@ -130,6 +130,17 @@ class TcpRelayTest {
         assertEquals("abc", String(again.payload()))
     }
 
+    @Test fun retransmitsWhenTheServerSpeaksBeforeTheHandshakeIsDone() {
+        thread { server.accept().use { s -> s.getOutputStream().write("abc".toByteArray()); Thread.sleep(3000) } }
+        send(TCP_SYN, 5, 0, mss = 1400)
+        val synAck = next()
+        val first = generateSequence { next() }.first { it.dataLength > 0 }
+        send(TCP_ACK, 6, Seq.add(synAck.seq, 1)) // acknowledges only the SYN, not the data
+        val again = next()
+        assertEquals(first.seq, again.seq)
+        assertEquals("abc", String(again.payload()))
+    }
+
     @Test fun refusedConnectionGetsReset() {
         val closedPort = ServerSocket(0).let { val p = it.localPort; it.close(); p }
         val pkt = PacketBuilder.tcp(client, remote, port, closedPort, 77, 0, TCP_SYN, 65535)

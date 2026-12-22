@@ -25,7 +25,7 @@ class UdpRelay(
     }
 
     private class Session(val key: FlowKey, val socket: DatagramSocket) {
-        @Volatile var lastActive = System.currentTimeMillis()
+        @Volatile var lastActive = monotonicMs()
     }
 
     private val sessions = ConcurrentHashMap<FlowKey, Session>()
@@ -58,7 +58,7 @@ class UdpRelay(
                 guardedThread("ns-udp", events, 128 * 1024L) { readLoop(session) }
             }
         }
-        s.lastActive = System.currentTimeMillis()
+        s.lastActive = monotonicMs()
         try {
             val payload = dg.payload()
             s.socket.send(DatagramPacket(payload, payload.size))
@@ -79,10 +79,10 @@ class UdpRelay(
                 try {
                     s.socket.receive(p)
                 } catch (_: SocketTimeoutException) {
-                    if (System.currentTimeMillis() - s.lastActive > IDLE_MS) break
+                    if (monotonicMs() - s.lastActive > IDLE_MS) break
                     continue
                 }
-                s.lastActive = System.currentTimeMillis()
+                s.lastActive = monotonicMs()
                 stats.bytesDown.addAndGet(p.length.toLong())
                 val data = buf.copyOf(p.length)
                 for (pkt in PacketBuilder.udp(src, dst, s.key.dstPort, s.key.srcPort, data, mtu)) tun.write(pkt)
