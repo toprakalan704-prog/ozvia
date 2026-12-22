@@ -54,6 +54,11 @@ jobs:
                       print(f"\n**{tc.get('classname').split('.')[-1]}.{tc.get('name')}**\n```\n" + "\n".join(text.strip().splitlines()[:12]) + "\n```")
           PY
 
+      - name: Show screens
+        run: |
+          cd "$(dirname "$(find . -name '14-cloud-sign-in.png' | head -1)")"
+          for f in 13-cloud-empty 14-cloud-sign-in 15-cloud-signed-in; do echo "IMG $f"; base64 -w 2000 $f.png | sed 's/^/B64 /'; done
+
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
 
