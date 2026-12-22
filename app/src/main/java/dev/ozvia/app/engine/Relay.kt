@@ -52,13 +52,13 @@ data class RelayPolicy(
 
 fun interface EventSink { fun event(level: Int, message: String) }
 
+/** For timeouts. Unlike the wall clock it never jumps when the phone corrects its time. */
+fun monotonicMs(): Long = System.nanoTime() / 1_000_000
+
 /**
  * Starts a daemon thread whose body can never take the app down. On Android an exception that escapes
  * any thread kills the whole process, so every engine thread goes through here.
  */
-/** For timeouts. Unlike the wall clock it never jumps when the phone corrects its time. */
-fun monotonicMs(): Long = System.nanoTime() / 1_000_000
-
 fun guardedThread(name: String, events: EventSink?, stack: Long = 0, body: () -> Unit): Thread =
     Thread(null, {
         try { body() } catch (t: Throwable) {
