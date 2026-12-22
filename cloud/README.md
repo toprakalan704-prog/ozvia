@@ -16,4 +16,4 @@ Ozvia works fully without it. It never carries anyone's internet traffic.
 
 Tests: `node --test`
 
-In the app: Settings > My cloud, enter the address of each PC, sign in, then Save or Restore.
+In the app: Settings > My cloud, enter the address of each PC, sign in, then Save or Restore. Each PC shows up under its Windows name.

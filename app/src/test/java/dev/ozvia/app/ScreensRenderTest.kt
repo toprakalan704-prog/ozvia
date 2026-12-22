@@ -134,7 +134,7 @@ class ScreensRenderTest {
 
     @Test fun cloudEmpty() = cloud("13-cloud-empty", CloudState())
 
-    @Test fun cloudSignIn() = cloud("14-cloud-sign-in", CloudState(pcs, setOf("google", "microsoft", "email"), message = "2 of 2 servers online"))
+    @Test fun cloudSignIn() = cloud("14-cloud-sign-in", CloudState(pcs, mapOf(pcs[0] to "ggeez", pcs[1] to "saygax67"), setOf("google", "microsoft", "email"), message = "2 of 2 servers online"))
 
     @Test fun cloudSignedIn() = cloud("15-cloud-signed-in", CloudState(pcs, email = "me@example.com", message = "Saved to 2 of 2 servers"), ThemeMode.LIGHT)
 

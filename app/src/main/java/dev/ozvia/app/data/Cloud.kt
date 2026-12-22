@@ -26,6 +26,8 @@ import java.security.SecureRandom
 
 data class CloudState(
     val servers: List<String> = emptyList(),
+    /** Computer name of each server that answered the last check. Empty until a check is done. */
+    val online: Map<String, String> = emptyMap(),
     val signIn: Set<String> = emptySet(),
     val email: String? = null,
     val codeSentTo: String? = null,
@@ -73,11 +75,12 @@ object Cloud {
         // A login belongs to the servers it was made on. Never send it to a different one.
         if (list.toSet() != _state.value.servers.toSet()) signOutLocal()
         prefs.edit().putString("servers", list.joinToString("\n")).apply()
-        _state.update { it.copy(servers = list, signIn = emptySet()) }
+        _state.update { it.copy(servers = list, online = emptyMap(), signIn = emptySet()) }
         val up = list.associateWith { s -> runCatching { call(s, "GET", "/health") }.getOrNull() }.filterValues { it != null }
         if (up.isEmpty()) throw IOException("No server answered. Is Ozvia Cloud running on your PC?")
         val ways = up.values.flatMap { h -> h!!.optJSONArray("signIn")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList() }.toSet()
-        _state.update { it.copy(signIn = ways) }
+        val names = up.mapValues { (s, h) -> h!!.optString("name").take(40).ifEmpty { s.removePrefix("https://") } }
+        _state.update { it.copy(online = names, signIn = ways) }
         "${up.size} of ${list.size} servers online"
     }
 

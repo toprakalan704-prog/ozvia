@@ -2,6 +2,7 @@
 // It stores app settings only. It never carries or sees anyone's internet traffic.
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -122,7 +123,7 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
   }
 
   const routes = {
-    "GET /health": () => ({ ok: true, name: cfg.name ?? "Ozvia Cloud", signIn: [...["google", "microsoft"].filter(ready), ...(cfg.email?.resendKey ? ["email"] : [])] }),
+    "GET /health": () => ({ ok: true, name: cfg.name || os.hostname(), signIn: [...["google", "microsoft"].filter(ready), ...(cfg.email?.resendKey ? ["email"] : [])] }),
 
     "GET /auth/google/start": (_, __, q) => startLogin("google", q),
     "GET /auth/google/callback": (_, __, q) => finishLogin("google", q),
@@ -230,7 +231,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "config.json");
   if (!fs.existsSync(file)) {
     fs.writeFileSync(file, JSON.stringify({
-      name: "Ozvia Cloud", port: 8787, behindTunnel: true, secret: crypto.randomBytes(32).toString("hex"),
+      port: 8787, behindTunnel: true, secret: crypto.randomBytes(32).toString("hex"),
       publicUrl: "https://your-tunnel-address", invited: ["you@example.com"],
       google: { clientId: "", clientSecret: "" }, microsoft: { clientId: "", clientSecret: "" },
       email: { resendKey: "", from: "Ozvia <login@yourdomain.com>" },
@@ -240,6 +241,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
     cfg.dataDir ??= path.join(path.dirname(file), "data");
     // Local only on purpose: the tunnel is the way in, so no router port has to be opened.
-    createServer(cfg).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`${cfg.name} is on at http://127.0.0.1:${cfg.port ?? 8787}`));
+    createServer(cfg).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`Ozvia Cloud is on: ${cfg.name || os.hostname()} at http://127.0.0.1:${cfg.port ?? 8787}`));
   }
 }

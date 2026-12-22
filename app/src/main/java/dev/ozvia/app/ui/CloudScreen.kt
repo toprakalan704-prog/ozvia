@@ -80,6 +80,16 @@ fun CloudScreen(onBack: () -> Unit) {
             Text("One address per line, like your PC and your laptop.", style = MaterialTheme.typography.bodySmall, color = c.muted)
             VGap()
             GhostButton(if (s.busy) "One moment" else "Check servers", NsIcons.Network, Modifier.fillMaxWidth()) { Cloud.connect(servers) }
+            if (s.online.isNotEmpty()) {
+                VGap(14)
+                s.servers.forEach { server ->
+                    val name = s.online[server]
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                        Text(name ?: server.removePrefix("https://"), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = c.text)
+                        Text(if (name != null) "On" else "Off", style = MaterialTheme.typography.bodyLarge, color = if (name != null) c.accent else c.muted)
+                    }
+                }
+            }
         }
 
         if (s.email != null) {
