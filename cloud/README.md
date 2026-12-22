@@ -1,0 +1,16 @@
+# Ozvia Cloud
+
+Your own optional cloud for Ozvia. It runs on your PC and laptop, and syncs app settings for people you invite.
+Ozvia works fully without it. It never carries anyone's internet traffic.
+
+1. Double-click `start.bat`. The first run makes `config.json`.
+2. Put your email and your friends' emails in `invited`, and fill in at least one sign-in:
+   - Google: an OAuth **Web** client ID from Google Cloud Console
+   - Microsoft: an app registration for **personal Microsoft accounts**
+   - Email: a Resend key and a sender address on a domain you verified there
+3. Start it again. Copy the same `config.json` to the second PC, so one login works on both.
+4. Make it reachable with a tunnel to `http://127.0.0.1:8787` (Cloudflare Tunnel or Tailscale Funnel). Don't open a router port.
+
+`config.json` and `data/` are private and ignored by Git. Never share them.
+
+Tests: `node --test`
