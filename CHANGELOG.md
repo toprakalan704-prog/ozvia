@@ -6,6 +6,9 @@
 - New logo, launcher icon (with themed icon), notification and tile icons. The intro animation now closes the gap in the wall and draws the path through it.
 - One UI-style palette: grey pages with flat white cards in light mode, true black in dark mode, one brand green everywhere. New components in `ui/OneUi.kt` for migrating screens.
 - **Fixed:** "Some requests failed" appeared on Home after the first failure of any kind. Connections that the app itself cancelled, and IPv6 attempts on networks without IPv6, were counted as failures. They're now counted apart (`FailureClassifier`), and the warning only shows when at least 10 real failures make up over 25% of attempts.
+- **New:** My cloud (optional). Save and restore settings on your own PCs, with Google, Microsoft or email sign-in. The server is in `/cloud`.
+- **Fixed:** Android 17 blocked the home network (casting, printers, LAN games) while Ozvia was on. It now asks for local network access.
+- The welcome screen no longer says ads are blocked by default. It's an option.
 - **Fixed:** DNS over TCP now works. It used to be refused, so large DNS answers could fail. It goes through the same filters and encrypted DNS as normal lookups (`DnsTcpSocket`), without opening a port.
 - DNS answers that are too big for the app that asked are marked as truncated, so the app retries over TCP. Plain DNS upstreams do the same.
 - Home and the notification say "On" instead of "Protected": Ozvia doesn't hide your IP address or encrypt all traffic.

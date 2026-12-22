@@ -58,6 +58,7 @@ object Shield {
     fun init(context: Context) {
         if (appContext == null) appContext = context.applicationContext
         if (!::settings.isInitialized) settings = SettingsStore(context.applicationContext)
+        Cloud.init(context)
     }
 
     fun setState(status: Status, message: String? = null) {

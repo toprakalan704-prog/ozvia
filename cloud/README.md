@@ -5,12 +5,15 @@ Ozvia works fully without it. It never carries anyone's internet traffic.
 
 1. Double-click `start.bat`. The first run makes `config.json`.
 2. Put your email and your friends' emails in `invited`, and fill in at least one sign-in:
-   - Google: an OAuth **Web** client ID from Google Cloud Console
-   - Microsoft: an app registration for **personal Microsoft accounts**
+   - Google: an OAuth **Web application** client in Google Cloud Console, with redirect URI `https://YOUR-ADDRESS/auth/google/callback`
+   - Microsoft: an app registration for **personal Microsoft accounts only** (platform: Web), with redirect URI `https://YOUR-ADDRESS/auth/microsoft/callback`
    - Email: a Resend key and a sender address on a domain you verified there
 3. Start it again. Copy the same `config.json` to the second PC, so one login works on both.
-4. Make it reachable with a tunnel to `http://127.0.0.1:8787` (Cloudflare Tunnel or Tailscale Funnel). Don't open a router port.
+4. Set `publicUrl` to that PC's own tunnel address (this is the one line that differs per PC, so add both redirect URIs).
+5. Make it reachable with a tunnel to `http://127.0.0.1:8787` (Cloudflare Tunnel or Tailscale Funnel). Don't open a router port.
 
 `config.json` and `data/` are private and ignored by Git. Never share them.
 
 Tests: `node --test`
+
+In the app: Settings > My cloud, enter the address of each PC, sign in, then Save or Restore.

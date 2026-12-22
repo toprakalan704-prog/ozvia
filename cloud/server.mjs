@@ -11,9 +11,10 @@ const TOKEN_DAYS = 30;
 const CODE_MINUTES = 10;
 // Only personal Microsoft accounts: in work/school tenants an admin can put any address in "email".
 const MS_CONSUMERS = "9188040d-6c67-4c5b-b112-36a304b66dad";
+const CODE_RE = /^[A-Za-z0-9_-]{43}$/;
 const PROVIDERS = {
-  google: { jwks: "https://www.googleapis.com/oauth2/v3/certs", iss: ["https://accounts.google.com", "accounts.google.com"] },
-  microsoft: { jwks: `https://login.microsoftonline.com/${MS_CONSUMERS}/discovery/v2.0/keys`, iss: [`https://login.microsoftonline.com/${MS_CONSUMERS}/v2.0`] },
+  google: { authorize: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", jwks: "https://www.googleapis.com/oauth2/v3/certs", iss: ["https://accounts.google.com", "accounts.google.com"] },
+  microsoft: { authorize: "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize", token: "https://login.microsoftonline.com/consumers/oauth2/v2.0/token", jwks: `https://login.microsoftonline.com/${MS_CONSUMERS}/discovery/v2.0/keys`, iss: [`https://login.microsoftonline.com/${MS_CONSUMERS}/v2.0`] },
 };
 
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
@@ -25,12 +26,12 @@ const cleanEmail = (e) => {
   return v;
 };
 
-export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendMail, now = Date.now } = {}) {
+export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchangeCode, sendMail = resendMail, now = Date.now } = {}) {
   if (!cfg.secret || cfg.secret.length < 32) throw new Error("config: secret must be at least 32 characters");
   const invited = new Set((cfg.invited ?? []).map((e) => e.trim().toLowerCase()));
   const dir = path.resolve(cfg.dataDir ?? "data");
   fs.mkdirSync(dir, { recursive: true });
-  const codes = new Map(), hits = new Map(), keys = new Map();
+  const codes = new Map(), logins = new Map(), hits = new Map(), keys = new Map();
   const mac = (s) => crypto.createHmac("sha256", cfg.secret).update(s).digest("base64url");
   const fileOf = (email) => path.join(dir, sha(email) + ".json");
 
@@ -68,9 +69,44 @@ export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendM
     return crypto.createPublicKey({ key: jwk, format: "jwk" });
   }
 
-  async function verifyIdToken(name, idToken) {
-    const audience = cfg[name]?.clientId;
-    if (!audience) throw new HttpError(404, "This sign-in is not set up");
+  const ready = (p) => Boolean(cfg.publicUrl && cfg[p]?.clientId && cfg[p]?.clientSecret);
+  const callbackUrl = (p) => `${cfg.publicUrl.replace(/\/+$/, "")}/auth/${p}/callback`;
+
+  // The browser part of sign-in. [challenge] is a hash of a secret only the app that started it knows,
+  // so another app that catches the ozvia:// link can't use the code in it.
+  function startLogin(name, query) {
+    if (!ready(name)) throw new HttpError(404, "This sign-in is not set up");
+    const challenge = query.get("challenge") ?? "";
+    if (!CODE_RE.test(challenge)) throw new HttpError(400, "Open this from the Ozvia app");
+    const nonce = crypto.randomBytes(16).toString("base64url");
+    const body = Buffer.from(JSON.stringify({ name, challenge, nonce, exp: now() + CODE_MINUTES * 60_000 })).toString("base64url");
+    const q = new URLSearchParams({ client_id: cfg[name].clientId, redirect_uri: callbackUrl(name), response_type: "code", scope: "openid email", state: body + "." + mac("state:" + body), nonce, prompt: "select_account" });
+    return { redirect: `${PROVIDERS[name].authorize}?${q}` };
+  }
+
+  async function finishLogin(name, query) {
+    const back = (q) => ({ redirect: "ozvia://login?" + new URLSearchParams(q) });
+    if (!ready(name)) throw new HttpError(404, "This sign-in is not set up");
+    const [body, sig] = (query.get("state") ?? "").split(".");
+    if (!body || !sig || !same(sig, mac("state:" + body))) throw new HttpError(400, "Start again from the Ozvia app");
+    const st = JSON.parse(Buffer.from(body, "base64url"));
+    if (st.name !== name || st.exp < now()) throw new HttpError(400, "This took too long. Start again from the Ozvia app");
+    if (!query.get("code")) return back({ error: "Sign-in was cancelled" });
+    try {
+      const t = await exchange(PROVIDERS[name].token, { client_id: cfg[name].clientId, client_secret: cfg[name].clientSecret, code: query.get("code"), redirect_uri: callbackUrl(name), grant_type: "authorization_code" });
+      const session = issue(await verifyIdToken(name, t.id_token, st.nonce));
+      for (const [k, v] of logins) if (v.until < now()) logins.delete(k);
+      const code = crypto.randomBytes(32).toString("base64url");
+      logins.set(code, { session, challenge: st.challenge, until: now() + 2 * 60_000 });
+      return back({ code });
+    } catch (e) {
+      if (!(e instanceof HttpError)) console.error("Sign-in failed:", e.message);
+      return back({ error: e instanceof HttpError ? e.message : "Sign-in failed. Try again." });
+    }
+  }
+
+  async function verifyIdToken(name, idToken, nonce) {
+    const audience = cfg[name].clientId;
     const bad = new HttpError(401, "Sign-in could not be verified");
     const parts = typeof idToken === "string" ? idToken.split(".") : [];
     if (parts.length !== 3) throw bad;
@@ -79,17 +115,27 @@ export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendM
     if (head.alg !== "RS256") throw bad;
     const ok = crypto.verify("RSA-SHA256", Buffer.from(parts[0] + "." + parts[1]), await signingKey(name, head.kid), Buffer.from(parts[2], "base64url"));
     const t = now() / 1000;
-    if (!ok || c.aud !== audience || !PROVIDERS[name].iss.includes(c.iss) || !(c.exp > t) || !(c.iat <= t + 300)) throw bad;
+    if (!ok || c.aud !== audience || c.nonce !== nonce || !PROVIDERS[name].iss.includes(c.iss) || !(c.exp > t) || !(c.iat <= t + 300)) throw bad;
     if (name === "google" && c.email_verified !== true) throw bad;
     if (name === "microsoft" && c.tid !== MS_CONSUMERS) throw bad;
     return cleanEmail(c.email);
   }
 
   const routes = {
-    "GET /health": () => ({ ok: true, name: cfg.name ?? "Ozvia Cloud", signIn: [...["google", "microsoft"].filter((p) => cfg[p]?.clientId), ...(cfg.email?.resendKey ? ["email"] : [])] }),
+    "GET /health": () => ({ ok: true, name: cfg.name ?? "Ozvia Cloud", signIn: [...["google", "microsoft"].filter(ready), ...(cfg.email?.resendKey ? ["email"] : [])] }),
 
-    "POST /auth/google": async (_, b) => issue(await verifyIdToken("google", b.idToken)),
-    "POST /auth/microsoft": async (_, b) => issue(await verifyIdToken("microsoft", b.idToken)),
+    "GET /auth/google/start": (_, __, q) => startLogin("google", q),
+    "GET /auth/google/callback": (_, __, q) => finishLogin("google", q),
+    "GET /auth/microsoft/start": (_, __, q) => startLogin("microsoft", q),
+    "GET /auth/microsoft/callback": (_, __, q) => finishLogin("microsoft", q),
+
+    "POST /auth/app": (_, b) => {
+      const l = logins.get(b.code);
+      logins.delete(b.code); // one try only
+      const ok = l && l.until >= now() && typeof b.verifier === "string" && same(l.challenge, crypto.createHash("sha256").update(b.verifier).digest("base64url"));
+      if (!ok) throw new HttpError(401, "Sign-in expired. Try again.");
+      return l.session;
+    },
 
     "POST /auth/email/start": async (_, b) => {
       if (!cfg.email?.resendKey) throw new HttpError(404, "This sign-in is not set up");
@@ -139,7 +185,8 @@ export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendM
     try {
       const ip = (cfg.behindTunnel && req.headers["cf-connecting-ip"]) || req.socket.remoteAddress;
       limit("ip:" + ip, 120, 60_000);
-      const route = routes[req.method + " " + req.url.split("?")[0]];
+      const [urlPath, search = ""] = req.url.split("?");
+      const route = Object.hasOwn(routes, req.method + " " + urlPath) && routes[req.method + " " + urlPath];
       if (!route) throw new HttpError(404, "Not found");
       let body = {};
       if (req.method === "POST" || req.method === "PUT") {
@@ -148,7 +195,9 @@ export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendM
         try { body = JSON.parse(Buffer.concat(chunks)); } catch { throw new HttpError(400, "Bad JSON"); }
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Bad JSON");
       }
-      reply(200, await route(req, body));
+      const out = await route(req, body, new URLSearchParams(search));
+      if (out.redirect) { res.writeHead(302, { location: out.redirect, "cache-control": "no-store", "referrer-policy": "no-referrer" }); res.end(); return; }
+      reply(200, out);
     } catch (e) {
       if (!(e instanceof HttpError)) console.error(e);
       reply(e.status ?? 500, { error: e instanceof HttpError ? e.message : "Something went wrong" });
@@ -159,6 +208,12 @@ export function createServer(cfg, { fetchJson = defaultFetch, sendMail = resendM
 async function defaultFetch(url) {
   const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+}
+
+async function exchangeCode(url, form) {
+  const r = await fetch(url, { method: "POST", body: new URLSearchParams(form), signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error("token endpoint answered " + r.status);
   return r.json();
 }
 
@@ -176,7 +231,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!fs.existsSync(file)) {
     fs.writeFileSync(file, JSON.stringify({
       name: "Ozvia Cloud", port: 8787, behindTunnel: true, secret: crypto.randomBytes(32).toString("hex"),
-      invited: ["you@example.com"], google: { clientId: "" }, microsoft: { clientId: "" },
+      publicUrl: "https://your-tunnel-address", invited: ["you@example.com"],
+      google: { clientId: "", clientSecret: "" }, microsoft: { clientId: "", clientSecret: "" },
       email: { resendKey: "", from: "Ozvia <login@yourdomain.com>" },
     }, null, 2), { mode: 0o600 });
     console.log("Made config.json. Fill it in, then start me again. Use the same file on your second PC.");

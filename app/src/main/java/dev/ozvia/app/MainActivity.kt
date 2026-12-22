@@ -57,9 +57,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import dev.ozvia.app.data.Cloud
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
 import dev.ozvia.app.ui.AppsScreen
+import dev.ozvia.app.ui.CloudScreen
 import dev.ozvia.app.ui.HomeScreen
 import dev.ozvia.app.ui.IconBadge
 import dev.ozvia.app.ui.IntroSplash
@@ -75,7 +77,10 @@ import dev.ozvia.app.ui.Wordmark
 import dev.ozvia.app.vpn.OzviaVpnService
 
 class MainActivity : ComponentActivity() {
-    companion object { const val EXTRA_CONNECT = "connect" }
+    companion object {
+        const val EXTRA_CONNECT = "connect"
+        private val PERMISSIONS = arrayOf(Manifest.permission.POST_NOTIFICATIONS, "android.permission.ACCESS_LOCAL_NETWORK")
+    }
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) startService()
@@ -85,13 +90,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { connectAfterPermissions() }
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { connectAfterPermissions() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         Shield.init(this)
         val coldStart = savedInstanceState == null
+        if (coldStart) Cloud.finishBrowser(intent?.data)
         if (intent?.getBooleanExtra(EXTRA_CONNECT, false) == true) connect()
         setContent {
             val settings by Shield.settings.state.collectAsState()
@@ -115,6 +121,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        Cloud.finishBrowser(intent.data)
         if (intent.getBooleanExtra(EXTRA_CONNECT, false)) connect()
     }
 
@@ -127,11 +134,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connect() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
-            !getPreferences(MODE_PRIVATE).getBoolean("askedNotif", false)
-        ) {
-            getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotif", true).apply()
-            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // Asked once. Ozvia still works if either is refused.
+        val missing = PERMISSIONS.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty() && !getPreferences(MODE_PRIVATE).getBoolean("askedPermissions", false)) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("askedPermissions", true).apply()
+            permissions.launch(missing.toTypedArray())
             return
         }
         connectAfterPermissions()
@@ -164,27 +171,30 @@ internal fun AppShell(onToggle: () -> Unit, initialTab: Int = 0, openLogs: Boole
     val c = Ns.c
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, tabs.lastIndex)) }
     var logsOpen by rememberSaveable { mutableStateOf(openLogs) }
-    BackHandler(enabled = logsOpen) { logsOpen = false }
-    BackHandler(enabled = !logsOpen && tab != 0) { tab = 0 }
+    val cloudOpen by Cloud.open.collectAsState()
+    val page = when { cloudOpen -> -2; logsOpen -> -1; else -> tab }
+    BackHandler(enabled = page < 0) { if (cloudOpen) Cloud.open.value = false else logsOpen = false }
+    BackHandler(enabled = page > 0) { tab = 0 }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         Box(Modifier.weight(1f).statusBarsPadding()) {
-            AnimatedContent(if (logsOpen) -1 else tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
+            AnimatedContent(page, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                 when (t) {
+                    -2 -> CloudScreen(onBack = { Cloud.open.value = false })
                     -1 -> LogsScreen(onBack = { logsOpen = false })
                     0 -> HomeScreen(onToggle, onOpenBypass = { tab = 1 }, onOpenLogs = { logsOpen = true })
                     1 -> ShieldScreen()
                     2 -> AppsScreen()
-                    else -> SettingsScreen(onOpenLogs = { logsOpen = true })
+                    else -> SettingsScreen(onOpenLogs = { logsOpen = true }, onOpenCloud = { Cloud.open.value = true })
                 }
             }
         }
         HorizontalDivider(color = c.outline, thickness = 1.dp)
         Row(Modifier.fillMaxWidth().background(c.surface).navigationBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp)) {
             tabs.forEachIndexed { i, t ->
-                val sel = i == tab && !logsOpen || (logsOpen && i == tabs.lastIndex)
+                val sel = if (page < 0) i == tabs.lastIndex else i == page
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { logsOpen = false; tab = i }
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { logsOpen = false; Cloud.open.value = false; tab = i }
                         .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -216,9 +226,9 @@ internal fun Welcome(onDone: () -> Unit) {
         Spacer(Modifier.height(34.dp))
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             WelcomePoint(NsIcons.Split, "Gets past filters", "Reshapes traffic so filters can't see which site you open.")
-            WelcomePoint(NsIcons.Lock, "Private DNS", "Lookups are encrypted. Ads and trackers are blocked.")
+            WelcomePoint(NsIcons.Lock, "Private DNS", "Lookups are encrypted. You can also block ads and trackers.")
             WelcomePoint(NsIcons.ShieldCheck, "Stays on your phone", "Android calls it a VPN, but nothing goes to our servers.")
-            WelcomePoint(NsIcons.Heart, "Free for good", "No ads, no subscriptions, no account.")
+            WelcomePoint(NsIcons.Heart, "Free for good", "No ads, no subscriptions, no account needed.")
         }
         Spacer(Modifier.height(34.dp))
         PrimaryButton("Get started", null, Modifier.fillMaxWidth(), onClick = onDone)

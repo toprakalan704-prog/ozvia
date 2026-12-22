@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.ozvia.app.data.Cloud
+import dev.ozvia.app.data.CloudState
 import dev.ozvia.app.data.LiveStats
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
@@ -45,6 +47,8 @@ class ScreensRenderTest {
         Shield.clearLogs()
         Shield.setState(Status.OFF)
         Shield.setLive(LiveStats())
+        Cloud.open.value = false
+        Cloud.setState(CloudState())
     }
 
     private fun busyLive(): LiveStats {
@@ -120,5 +124,18 @@ class ScreensRenderTest {
     @Test fun settings() = render("10-settings") { AppShell({}, initialTab = 3) }
 
     @Test fun settingsLight() = render("11-settings-light", ThemeMode.LIGHT) { AppShell({}, initialTab = 3) }
+
+    private fun cloud(name: String, state: CloudState, theme: ThemeMode = ThemeMode.DARK) {
+        Cloud.setState(state); Cloud.open.value = true
+        render(name, theme) { AppShell({}, initialTab = 3) }
+    }
+
+    private val pcs = listOf("https://pc.example.com", "https://laptop.example.com")
+
+    @Test fun cloudEmpty() = cloud("13-cloud-empty", CloudState())
+
+    @Test fun cloudSignIn() = cloud("14-cloud-sign-in", CloudState(pcs, setOf("google", "microsoft", "email"), message = "2 of 2 servers online"))
+
+    @Test fun cloudSignedIn() = cloud("15-cloud-signed-in", CloudState(pcs, email = "me@example.com", message = "Saved to 2 of 2 servers"), ThemeMode.LIGHT)
 
 }

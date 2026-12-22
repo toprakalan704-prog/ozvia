@@ -1,12 +1,12 @@
 # Ozvia privacy policy
 
-Last updated: 21 December 2026
+Last updated: 22 December 2026
 
 Ozvia is an Android app made by Toprak ("Prime"), a solo developer in Turkey. This policy covers the Ozvia app only.
 
 ## The short version
 
-Ozvia does not collect, store or send any of your data to me or to anyone else. There is no account, no server, no ads and no analytics.
+Ozvia does not collect, store or send any of your data to me or to anyone else. No account is needed, and there are no ads and no analytics. "My cloud" is optional and off until you set it up.
 
 ## What Ozvia does with your traffic
 
@@ -23,6 +23,7 @@ To find a site's address, Ozvia sends DNS lookups to the provider you choose in 
 ## Other requests the app makes itself
 
 - **Finder**, only when you tap Run: a TLS handshake and an HTTP `HEAD` request to each site in your own list, to see which method works on your network.
+- **My cloud**, only if you set it up: your Ozvia settings and your email go to the server addresses you enter. Google, Microsoft or an email code is used to sign in. Whoever runs that server can see the settings you save there, including your app list and block lists. You can delete them in the app. Your internet traffic never goes through it.
 - Nothing else: no update checks, no telemetry, no crash uploads.
 
 ## Data kept on your phone
@@ -37,6 +38,7 @@ Ozvia turns off Android backups (`allowBackup="false"`), so none of this is copi
 
 | Permission | Why |
 |---|---|
+| Local network | So casting, printers and other devices at home keep working while Ozvia is on |
 | Internet, network state | To pass your traffic through and notice network changes |
 | VPN (`BIND_VPN_SERVICE`) | Android's way to let Ozvia handle traffic on the phone |
 | Foreground service, notifications | Keeps Ozvia running and shows live speed in the notification |

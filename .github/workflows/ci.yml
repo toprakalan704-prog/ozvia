@@ -20,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Cloud server tests
+        run: node --test cloud/server.test.mjs
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -72,9 +75,10 @@ jobs:
           path: docs/screens/
           if-no-files-found: ignore
 
+      # Uploaded as a plain .apk (no zip), so a phone can install it straight from the download.
       - name: Upload debug APK (for testing on your own phone only)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: ozvia-debug-apk
+          archive: false
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7

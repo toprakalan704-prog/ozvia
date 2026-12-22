@@ -101,7 +101,7 @@ fun LogsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun SettingsScreen(onOpenLogs: () -> Unit) {
+fun SettingsScreen(onOpenLogs: () -> Unit, onOpenCloud: () -> Unit = {}) {
     val c = Ns.c
     val ctx = LocalContext.current
     val s by Shield.settings.state.collectAsState()
@@ -134,6 +134,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit) {
 
         SectionLabel("Tools")
         NsCard(Modifier.fillMaxWidth()) {
+            NavRow("My cloud", "Optional. Sync settings with your own PC", NsIcons.Network, onClick = onOpenCloud)
             NavRow("Activity log", "What happened, newest first", NsIcons.Logs, onClick = onOpenLogs)
             NavRow("Reset settings", "Back to defaults", NsIcons.Trash) { confirmReset = true }
         }
@@ -146,6 +147,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit) {
                 "Your apps' own traffic, straight to the sites they use.",
                 "DNS lookups, encrypted, to the resolver you pick.",
                 "Finder checks, only to sites you list, only when you tap Run.",
+                "Your settings, to your own PC, only if you set up My cloud.",
             ).forEach { line ->
                 Row(Modifier.padding(vertical = 3.dp)) {
                     Text("•", color = c.accent); Spacer(Modifier.width(8.dp))
@@ -153,7 +155,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("Nothing else. No analytics, no ads, no account.", style = MaterialTheme.typography.bodySmall, color = c.text)
+            Text("Nothing else. No analytics, no ads, no account needed.", style = MaterialTheme.typography.bodySmall, color = c.text)
         }
 
         SectionLabel("About")

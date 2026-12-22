@@ -44,7 +44,7 @@ class AppFlowTest {
     @Test fun coldStartToHomeThenConnectAndDisconnect() {
         val app = RuntimeEnvironment.getApplication()
         assertTrue("manifest application class is used", app is OzviaApplication)
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS, "android.permission.ACCESS_LOCAL_NETWORK")
 
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         idle(2500) // intro animation finishes and hands over to the welcome screen
