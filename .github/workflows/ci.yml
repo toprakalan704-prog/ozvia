@@ -82,3 +82,37 @@ jobs:
           archive: false
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
+
+  # The .bat files people run on their own PC.
+  cloud-windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Always on, restart after a crash, clear errors, and undo
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          function Up { for ($i = 0; $i -lt 30; $i++) { try { return (Invoke-RestMethod http://127.0.0.1:8787/health -TimeoutSec 2) } catch { Start-Sleep 1 } }; throw "server is not up" }
+          $c = "$pwd\cloud"
+          cmd /c "$c\start.bat < nul"
+          if (!(Test-Path "$c\config.json")) { throw "no config.json" }
+          cmd /c "$c\always-on.bat < nul"
+          $entry = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Ozvia Cloud.cmd"
+          Get-Content $entry
+          powercfg /query scheme_current sub_sleep standbyidle
+          if ((powercfg /query scheme_current sub_sleep standbyidle | Select-String "AC Power Setting Index: 0x00000000").Count -ne 1) { throw "sleep is still on" }
+          # What Windows runs at sign-in
+          Start-Process cmd -ArgumentList "/c", "`"$entry`"" -WindowStyle Hidden
+          (Up).name
+          cmd /c "$c\start.bat < nul" | Tee-Object -Variable twice
+          if ("$twice" -notmatch "already running") { throw "second start was not explained" }
+          Stop-Process -Name node -Force
+          Start-Sleep 2
+          (Up).name
+          cmd /c "$c\always-off.bat < nul"
+          if (Test-Path $entry) { throw "startup entry is still there" }
+          Set-Content "$c\config.json" '{ "secret": "do-not-print-me'
+          $out = node "$c\server.mjs"; "$out (exit $LASTEXITCODE)"
+          if ($LASTEXITCODE -ne 3 -or "$out" -match "do-not-print") { throw "bad config handling" }
+          exit 0

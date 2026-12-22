@@ -12,6 +12,8 @@ Ozvia works fully without it. It never carries anyone's internet traffic.
 4. Set `publicUrl` to that PC's own tunnel address (this is the one line that differs per PC, so add both redirect URIs).
 5. Make it reachable: install Tailscale, sign in, then open `share.bat` while the server is on. It shows your public address. Close that window to turn the address off. A Cloudflare Tunnel to `http://127.0.0.1:8787` works too. Don't open a router port.
 
+6. Optional: `always-on.bat` starts both when you sign in to Windows and stops the PC from sleeping while it's plugged in. `always-off.bat` undoes it.
+
 `config.json` and `data/` are private and ignored by Git. Never share them.
 
 Tests: `node --test`

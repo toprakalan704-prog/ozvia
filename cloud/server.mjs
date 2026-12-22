@@ -239,9 +239,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }, null, 2), { mode: 0o600 });
     console.log("Made config.json. Fill it in, then start me again. Use the same file on your second PC.");
   } else {
-    const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
+    // Exit code 3 tells start.bat that trying again would not help.
+    const stop = (why) => { console.log(why); process.exit(3); };
+    let cfg;
+    try { cfg = JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, "")); } catch (e) { stop("config.json has a mistake, often a missing quote or comma: " + e.message.split("\n")[0].replace(/"[^"]*"\.{0,3}/g, "...")); }
     cfg.dataDir ??= path.join(path.dirname(file), "data");
     // Local only on purpose: the tunnel is the way in, so no router port has to be opened.
-    createServer(cfg).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`Ozvia Cloud is on: ${cfg.name || os.hostname()} at http://127.0.0.1:${cfg.port ?? 8787}`));
+    createServer(cfg).on("error", (e) => {
+      if (e.code === "EADDRINUSE") stop("Ozvia Cloud is already running in another window.");
+      throw e;
+    }).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`Ozvia Cloud is on: ${cfg.name || os.hostname()} at http://127.0.0.1:${cfg.port ?? 8787}`));
   }
 }
