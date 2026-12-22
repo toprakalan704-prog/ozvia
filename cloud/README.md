@@ -10,7 +10,7 @@ Ozvia works fully without it. It never carries anyone's internet traffic.
    - Email: a Resend key and a sender address on a domain you verified there
 3. Start it again. Copy the same `config.json` to the second PC, so one login works on both.
 4. Set `publicUrl` to that PC's own tunnel address (this is the one line that differs per PC, so add both redirect URIs).
-5. Make it reachable with a tunnel to `http://127.0.0.1:8787` (Cloudflare Tunnel or Tailscale Funnel). Don't open a router port.
+5. Make it reachable: install Tailscale, sign in, then open `share.bat` while the server is on. It shows your public address. Close that window to turn the address off. A Cloudflare Tunnel to `http://127.0.0.1:8787` works too. Don't open a router port.
 
 `config.json` and `data/` are private and ignored by Git. Never share them.
 

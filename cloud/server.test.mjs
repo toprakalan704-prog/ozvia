@@ -38,7 +38,7 @@ async function start(t, extra = {}) {
     return { go, back: new URL(r.headers.get("location")).searchParams };
   };
   const login = async (p, claims) => call("POST", "/auth/app", { code: (await browser(p, (nonce) => idToken({ nonce, ...claims }))).back.get("code"), verifier });
-  return { call, get, browser, login, verifier, mails, skip: (ms) => { clock += ms; } };
+  return { url: `http://127.0.0.1:${s.address().port}`, call, get, browser, login, verifier, mails, skip: (ms) => { clock += ms; } };
 }
 
 test("Google and Microsoft sign-in work and share one account", async (t) => {
@@ -134,4 +134,12 @@ test("bad input and floods are handled", async (t) => {
   assert.equal((await call("GET", "/../config.json")).status, 404);
   let last; for (let i = 0; i < 125; i++) last = await call("GET", "/health");
   assert.equal(last.status, 429);
+});
+
+test("a visitor behind the tunnel can't dodge the limit with a fake address", async (t) => {
+  const { url } = await start(t, { behindTunnel: true });
+  const hit = async (real, i) => (await fetch(url + "/health", { headers: { "x-forwarded-for": `10.0.0.${i % 250}, ${real}`, "cf-connecting-ip": `10.1.0.${i % 250}` } })).status;
+  let last; for (let i = 0; i < 121; i++) last = await hit("203.0.113.5", i);
+  assert.equal(last, 429);
+  assert.equal(await hit("203.0.113.6", 1), 200); // other people are not affected
 });

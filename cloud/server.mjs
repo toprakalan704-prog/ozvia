@@ -184,7 +184,8 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
       res.end(JSON.stringify(body));
     };
     try {
-      const ip = (cfg.behindTunnel && req.headers["cf-connecting-ip"]) || req.socket.remoteAddress;
+      // The tunnel writes the last address itself. Anything before it comes from the visitor and can be faked.
+      const ip = (cfg.behindTunnel && req.headers["x-forwarded-for"]?.split(",").at(-1).trim()) || req.socket.remoteAddress;
       limit("ip:" + ip, 120, 60_000);
       const [urlPath, search = ""] = req.url.split("?");
       const route = Object.hasOwn(routes, req.method + " " + urlPath) && routes[req.method + " " + urlPath];
