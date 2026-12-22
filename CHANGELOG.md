@@ -6,6 +6,9 @@
 - New logo, launcher icon (with themed icon), notification and tile icons. The intro animation now closes the gap in the wall and draws the path through it.
 - One UI-style palette: grey pages with flat white cards in light mode, true black in dark mode, one brand green everywhere. New components in `ui/OneUi.kt` for migrating screens.
 - **Fixed:** "Some requests failed" appeared on Home after the first failure of any kind. Connections that the app itself cancelled, and IPv6 attempts on networks without IPv6, were counted as failures. They're now counted apart (`FailureClassifier`), and the warning only shows when at least 10 real failures make up over 25% of attempts.
+- **Fixed:** DNS over TCP now works. It used to be refused, so large DNS answers could fail. It goes through the same filters and encrypted DNS as normal lookups (`DnsTcpSocket`), without opening a port.
+- DNS answers that are too big for the app that asked are marked as truncated, so the app retries over TCP. Plain DNS upstreams do the same.
+- Home and the notification say "On" instead of "Protected": Ozvia doesn't hide your IP address or encrypt all traffic.
 - A full flow table now counts as "dropped", not "failed".
 - The boot receiver is no longer exported.
 - Release builds are never signed with the debug key; they're signed with the real key from environment variables or left unsigned.

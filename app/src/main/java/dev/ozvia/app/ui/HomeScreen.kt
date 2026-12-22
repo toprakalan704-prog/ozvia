@@ -104,7 +104,7 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
             PowerOrb(state.status) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onToggle() }
             Spacer(Modifier.height(16.dp))
             val (title, color) = when (state.status) {
-                Status.ON -> "Protected" to c.accent
+                Status.ON -> "On" to c.accent
                 Status.CONNECTING -> "Starting" to c.warn
                 Status.STOPPING -> "Stopping" to c.muted
                 Status.ERROR -> "Couldn't start" to c.bad

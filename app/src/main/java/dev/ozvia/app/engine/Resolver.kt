@@ -211,7 +211,7 @@ class DotUpstream(private val host: String, bootstrap: List<String>, private val
     override fun reset() { while (true) { val c = pool.poll() ?: break; runCatching { c.close() } } }
 }
 
-class PlainUpstream(private val servers: List<String>, private val hooks: SocketHooks) : Upstream {
+class PlainUpstream(private val servers: List<String>, private val hooks: SocketHooks, private val port: Int = 53) : Upstream {
     override val encrypted = false
     override val label = "Plain · ${servers.firstOrNull() ?: "?"}"
 
@@ -222,18 +222,34 @@ class PlainUpstream(private val servers: List<String>, private val hooks: Socket
                 hooks.newUdp().use { s ->
                     s.soTimeout = 3000
                     val addr = InetAddress.getByName(ip)
-                    s.send(DatagramPacket(msg, msg.size, addr, 53))
+                    s.send(DatagramPacket(msg, msg.size, addr, port))
                     val buf = ByteArray(4096)
                     val deadline = System.currentTimeMillis() + 3000
                     while (System.currentTimeMillis() < deadline) {
                         val p = DatagramPacket(buf, buf.size)
                         s.receive(p)
-                        if (p.length >= 2 && buf.u16(0) == msg.u16(0)) return buf.copyOf(p.length)
+                        if (p.length >= 2 && buf.u16(0) == msg.u16(0)) {
+                            val resp = buf.copyOf(p.length)
+                            if (!DnsWire.isTruncated(resp)) return resp
+                            return runCatching { queryTcp(addr, msg) }.getOrDefault(resp)
+                        }
                     }
                 }
             } catch (e: Exception) { last = e }
         }
         throw last ?: IllegalStateException("No DNS server")
+    }
+
+    /** The server cut its UDP answer short (TC flag): fetch the full one over TCP. */
+    private fun queryTcp(addr: InetAddress, msg: ByteArray): ByteArray = hooks.newTcp().use { s ->
+        s.connect(InetSocketAddress(addr, port), 3000)
+        s.soTimeout = 3000
+        val framed = ByteArray(2 + msg.size).also { it.put16(0, msg.size); System.arraycopy(msg, 0, it, 2, msg.size) }
+        s.getOutputStream().write(framed)
+        val d = DataInputStream(s.getInputStream())
+        val body = ByteArray(d.readUnsignedShort()).also { d.readFully(it) }
+        if (body.size < 12 || body.u16(0) != msg.u16(0)) throw IllegalStateException("Bad DNS answer")
+        body
     }
 
     override fun reset() {}

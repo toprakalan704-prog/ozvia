@@ -6,6 +6,9 @@ object DnsWire {
     const val TYPE_A = 1
     const val TYPE_AAAA = 28
     const val TYPE_HTTPS = 65
+    const val TYPE_OPT = 41
+    const val MIN_UDP = 512
+    const val MAX_UDP = 4096
 
     data class Question(val name: String, val type: Int, val qclass: Int, val end: Int)
 
@@ -97,6 +100,32 @@ object DnsWire {
         }
     }
 
+    fun isTruncated(m: ByteArray) = m.size >= 12 && (m.u8(2) and 0x02) != 0
+
+    /** Largest UDP answer the client accepts: its EDNS0 size (OPT record), or 512 without one. */
+    fun udpLimit(query: ByteArray): Int {
+        try {
+            var p = 12
+            repeat(query.u16(4)) { p = (readName(query, p) ?: return MIN_UDP).second + 4 }
+            repeat(query.u16(6) + query.u16(8) + query.u16(10)) {
+                p = (readName(query, p) ?: return MIN_UDP).second
+                if (query.u16(p) == TYPE_OPT) return query.u16(p + 2).coerceIn(MIN_UDP, MAX_UDP)
+                p += 10 + query.u16(p + 8)
+            }
+        } catch (_: IndexOutOfBoundsException) { }
+        return MIN_UDP
+    }
+
+    /** Answers that do not fit are cut to header + question with TC set, so the client asks again over TCP. */
+    fun fitUdp(query: ByteArray, response: ByteArray): ByteArray {
+        if (response.size <= udpLimit(query)) return response
+        val q = question(response) ?: return response
+        val out = response.copyOf(q.end)
+        out[2] = (out.u8(2) or 0x02).toByte()
+        out.put16(4, 1); out.put16(6, 0); out.put16(8, 0); out.put16(10, 0)
+        return out
+    }
+
     fun rcode(m: ByteArray) = if (m.size >= 4) m.u8(3) and 0x0F else -1
 }
 
@@ -155,6 +184,7 @@ class DnsCache(private val maxEntries: Int = 2048, private val clock: () -> Long
 
     fun put(query: ByteArray, response: ByteArray) {
         val q = DnsWire.question(query) ?: return
+        if (DnsWire.isTruncated(response)) return
         val rc = DnsWire.rcode(response)
         val ttl = when (rc) {
             0 -> DnsWire.minTtl(response) ?: 60 // no-data answers: short cache

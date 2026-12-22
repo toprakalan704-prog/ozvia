@@ -119,6 +119,8 @@ class TcpRelay(
     private val policy: () -> RelayPolicy,
     private val events: EventSink,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Lets the engine answer a connection itself (DNS over TCP) instead of dialing out. */
+    private val localSocket: (FlowKey) -> Socket? = { null },
 ) {
     companion object {
         const val MAX_FLOWS = 1024
@@ -220,7 +222,7 @@ class TcpRelay(
     private fun connect(flow: Flow) {
         val sock: Socket
         try {
-            sock = hooks.newTcp()
+            sock = localSocket(flow.key) ?: hooks.newTcp()
             sock.tcpNoDelay = true
             sock.keepAlive = true
             sock.connect(InetSocketAddress(flow.key.dstIp, flow.key.dstPort), CONNECT_TIMEOUT_MS)

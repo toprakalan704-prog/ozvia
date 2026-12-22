@@ -162,7 +162,11 @@ class OzviaVpnService : VpnService() {
         try {
             applySettings(settings, initial = true)
             dnsPool = ThreadPoolExecutor(2, 16, 30, TimeUnit.SECONDS, LinkedBlockingQueue(512), ThreadPoolExecutor.DiscardOldestPolicy())
-            tcp = TcpRelay(sink, hooks, Shield.stats, { policy }, Shield.events)
+            tcp = TcpRelay(
+                sink, hooks, Shield.stats, { policy }, Shield.events,
+                // Like UDP, all DNS over TCP goes through our filters and encrypted upstream.
+                localSocket = { if (it.dstPort == 53) DnsTcpSocket(dns::resolve) else null },
+            )
             udp = UdpRelay(sink, hooks, Shield.stats, { policy }, Shield.events, MTU)
             establish(settings) ?: run {
                 fail("Android did not allow the VPN. Open Ozvia and connect again.")
@@ -246,8 +250,8 @@ class OzviaVpnService : VpnService() {
         when (ip.protocol) {
             PROTO_TCP -> {
                 val seg = TcpSegment.parse(ip) ?: return
-                if (ip.dst.contentEquals(dns4Bytes)) {
-                    // DNS over TCP / DoT to our virtual resolver: refuse so the system uses UDP.
+                if (ip.dst.contentEquals(dns4Bytes) && seg.dstPort != 53) {
+                    // Only DNS lives on the virtual resolver. DoT is refused so the system uses plain DNS to us.
                     sink.write(PacketBuilder.tcp(ip.dst, ip.src, seg.dstPort, seg.srcPort, 0, dev.ozvia.app.engine.Seq.add(seg.seq, (seg.dataLength + 1).toLong()), TCP_RST or TCP_ACK, 0))
                     return
                 }
@@ -261,7 +265,7 @@ class OzviaVpnService : VpnService() {
                     dnsPool?.execute {
                         try {
                             val resp = dns.resolve(query) ?: return@execute
-                            for (p in PacketBuilder.udp(dst, src, 53, port, resp, MTU)) sink.write(p)
+                            for (p in PacketBuilder.udp(dst, src, 53, port, dev.ozvia.app.engine.DnsWire.fitUdp(query, resp), MTU)) sink.write(p)
                         } catch (_: Throwable) {
                             // A thrown error here would end the worker and, on Android, the app.
                         }
@@ -415,7 +419,7 @@ class OzviaVpnService : VpnService() {
         val live = Shield.live.value
         val s = Shield.settings.value
         val status = Shield.state.value.status
-        val title = if (status == Status.ON) "Protected" else "Starting…"
+        val title = if (status == Status.ON) "Ozvia is on" else "Starting…"
         val text = if (status == Status.ON && s.notificationSpeed) "↓ ${formatSpeed(live.downBps)}   ↑ ${formatSpeed(live.upBps)}"
         else "${s.desync.method.short} · ${dnsLabel(s)}"
         return NotificationCompat.Builder(this, CHANNEL)
