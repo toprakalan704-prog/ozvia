@@ -113,6 +113,12 @@ class ScreensRenderTest {
         render("04-home-on") { AppShell({}) }
     }
 
+    /** A Galaxy S25 FE with larger text. */
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.3f) fun homeOnBigText() {
+        on(); Shield.setLive(busyLive())
+        render("20-home-big-text") { AppShell({}) }
+    }
+
     @Test fun homeVpn() {
         vpn(); on(); Shield.setLive(busyLive()); Shield.handshake.value = System.currentTimeMillis() - 42_000
         render("16-home-vpn") { AppShell({}) }

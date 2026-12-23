@@ -62,6 +62,8 @@ import dev.ozvia.app.engine.DnsProvider
 import dev.ozvia.app.engine.DomainSet
 import dev.ozvia.app.engine.SocketHooks
 import dev.ozvia.app.engine.SplitPosition
+import dev.ozvia.app.engine.Finder
+import dev.ozvia.app.engine.MethodScore
 import dev.ozvia.app.engine.StrategyProbe
 import dev.ozvia.app.engine.Upstreams
 import kotlinx.coroutines.Dispatchers
@@ -220,8 +222,6 @@ private object AppHooks : SocketHooks {
     } catch (_: Exception) { false }
 }
 
-private data class MethodScore(val method: DesyncMethod, val ok: Int, val total: Int, val avgMs: Long, val details: List<StrategyProbe.Result>)
-
 @Composable
 private fun StrategyFinder(s: Settings) {
     val c = Ns.c
@@ -240,7 +240,7 @@ private fun StrategyFinder(s: Settings) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Find what works here", style = MaterialTheme.typography.titleMedium, color = c.text)
-                Text("Tests every method on your sites.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text("Tries every method five times on your sites. Can take a minute.", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -278,28 +278,22 @@ private fun StrategyFinder(s: Settings) {
                         phase = "${m.label} · ${i + 1}/${methods.size}"
                         progress = i / methods.size.toFloat()
                         val res = withContext(Dispatchers.IO) {
-                            coroutineScope { hosts.map { h -> async { probe.probe(h, base.copy(method = m)) } }.awaitAll() }
+                            coroutineScope { hosts.map { h -> async { Finder.site(h) { probe.probe(h, base.copy(method = m), 5000) } } }.awaitAll() }
                         }
-                        val ok = res.filter { it.ok }
-                        results.add(MethodScore(m, ok.size, res.size, if (ok.isEmpty()) 0 else ok.map { it.millis }.average().toLong(), res))
+                        results.add(MethodScore(m, res))
                     }
                     upstream?.reset()
                     progress = 1f
                     running = false
-                    val best = bestOf(results)
+                    val best = Finder.best(results, Shield.settings.value.desync.method)
                     Shield.log(0, "Strategy finder: " + results.joinToString { "${it.method.label} ${it.ok}/${it.total}" } + (best?.let { " · best ${it.method.label}" } ?: ""))
                 }
             }
         }
         if (results.isNotEmpty() && !running) {
             Spacer(Modifier.height(14.dp))
-            val baseline = results.firstOrNull { it.method == DesyncMethod.NONE }
-            val best = bestOf(results)
-            val verdict = when {
-                baseline != null && baseline.ok == baseline.total -> "Nothing blocked here. Light is enough."
-                best == null || best.ok == 0 -> "Nothing got through. Likely an IP block, which this can't bypass."
-                else -> "${best.method.label}: ${best.ok}/${best.total} sites."
-            }
+            val best = Finder.best(results, s.desync.method)
+            val verdict = Finder.verdict(results, s.desync.method)
             Text(verdict, style = MaterialTheme.typography.bodyMedium, color = c.text)
             Spacer(Modifier.height(10.dp))
             results.forEach { r ->
@@ -311,18 +305,18 @@ private fun StrategyFinder(s: Settings) {
                         Text(r.method.label, style = MaterialTheme.typography.bodyMedium, color = c.text, modifier = Modifier.weight(1f))
                         Text("${r.ok}/${r.total}", style = MaterialTheme.typography.labelLarge, color = col)
                         Spacer(Modifier.width(10.dp))
-                        Text(if (r.ok > 0) "${r.avgMs} ms" else "—", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.widthIn(min = 52.dp))
+                        Text(if (r.anyPassed) "${r.avgMs} ms" else "—", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.widthIn(min = 52.dp))
                     }
                     AnimatedVisibility(expanded == r.method) {
                         Column(Modifier.padding(start = 20.dp, top = 6.dp)) {
-                            r.details.forEach { d ->
-                                Text("${if (d.ok) "✓" else "✗"} ${d.host} — ${d.detail}", style = MaterialTheme.typography.bodySmall, color = if (d.ok) c.muted else c.bad)
+                            r.sites.forEach { d ->
+                                Text("${if (d.reliable) "✓" else "✗"} ${d.host}: ${d.passed} of ${d.tries} tries${d.failure?.let { ". $it" }.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = if (d.reliable) c.muted else c.bad)
                             }
                         }
                     }
                 }
             }
-            if (best != null && best.ok > 0 && best.method != DesyncMethod.NONE && s.desync.method != best.method) {
+            if (best != null && best.method != DesyncMethod.NONE && s.desync.method != best.method) {
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton("Use ${best.method.label}", NsIcons.Check, Modifier.fillMaxWidth()) {
                     updateMethod { it.copy(presetId = "custom", desync = it.desync.copy(method = best.method)) }
@@ -331,9 +325,6 @@ private fun StrategyFinder(s: Settings) {
         }
     }
 }
-
-private fun bestOf(results: List<MethodScore>): MethodScore? =
-    results.filter { it.method != DesyncMethod.NONE }.sortedWith(compareByDescending<MethodScore> { it.ok }.thenBy { if (it.avgMs == 0L) Long.MAX_VALUE else it.avgMs }).firstOrNull()
 
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(

@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,7 +140,7 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
         }
 
         Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (settings.vpn) {
                 QuickChip("Server", vpn?.name ?: "None", Modifier.weight(1f), onOpenVpn)
                 QuickChip("Covers", if (vpn?.everything != false) "Everything" else "Some", Modifier.weight(1f), onOpenVpn)
@@ -146,10 +148,14 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
                 return@Row
             }
             val isp = when (link) { Isp.Link.MOBILE -> Isp.carrier.value; Isp.Link.WIFI -> settings.wifiIsp; null -> "" }
-            QuickChip("ISP", isp.ifEmpty { "Choose" }, Modifier.weight(1f), onOpenBypass)
             val dnsName = if (settings.resolver.providerId == "custom") "Custom" else DnsProvider.byId(settings.resolver.providerId).name
-            QuickChip("Method", settings.desync.method.short, Modifier.weight(1.2f), onOpenBypass)
-            QuickChip("DNS", dnsName, Modifier.weight(1f), onOpenBypass)
+            // Each chip gets room for its own text, so "Record + Split" and "Cloudflare" are not cut off next to a short one.
+            val chips = listOf("ISP" to isp.ifEmpty { "Choose" }, "Method" to settings.desync.method.short, "DNS" to dnsName)
+            // With larger text a name may use two lines, so only its longest word has to fit.
+            val big = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f
+            fun room(value: String) = if (big) maxOf(value.split(' ').maxOf { it.length }, value.length / 2 + 1).coerceIn(6, 12) + 1.8f
+                else value.length.coerceIn(6, 14) + 3f
+            chips.forEach { (label, value) -> QuickChip(label, value, Modifier.weight(room(value)), onOpenBypass) }
         }
 
         if (on && !settings.vpn && settings.desync.method == DesyncMethod.NONE) {
@@ -296,11 +302,11 @@ private fun QuickChip(label: String, value: String, modifier: Modifier, onClick:
     val c = Ns.c
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+            .clickable(onClick = onClick).fillMaxHeight().padding(horizontal = 9.dp, vertical = 10.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
         Spacer(Modifier.height(3.dp))
-        Text(value, style = MaterialTheme.typography.labelLarge, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.labelLarge, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
