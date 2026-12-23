@@ -241,7 +241,7 @@ object Cloud {
 
     private fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
-    /** What gets synced. Site name logging, start on boot and first-run state stay per phone. */
+    /** What gets synced. The VPN config holds a private key and never leaves the phone. Site name logging, start on boot and first-run state stay per phone. */
     internal fun export(s: Settings): JSONObject = JSONObject()
         .put("preset", s.presetId)
         .put("method", s.desync.method.name).put("position", s.desync.position.name)
@@ -254,6 +254,7 @@ object Cloud {
         .put("customBlock", s.customBlock).put("allowList", s.allowList)
         .put("appMode", s.appMode.name).put("apps", JSONArray(s.apps.sorted()))
         .put("theme", s.theme.name).put("notificationSpeed", s.notificationSpeed).put("probeSites", s.probeSites)
+        .put("wifiIsp", s.wifiIsp).put("ispAuto", s.ispAuto).put("ispSetups", Isp.toJson(s.ispSetups))
 
     /** Missing or unknown values keep what the phone already has. */
     internal fun import(s: Settings, j: JSONObject): Settings {
@@ -278,6 +279,8 @@ object Cloud {
             apps = j.optJSONArray("apps")?.let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotEmpty() }.toSet() } ?: s.apps,
             theme = enum("theme", ThemeMode.entries, s.theme), notificationSpeed = j.optBoolean("notificationSpeed", s.notificationSpeed),
             probeSites = j.optString("probeSites", s.probeSites),
+            wifiIsp = j.optString("wifiIsp", s.wifiIsp).take(40), ispAuto = j.optBoolean("ispAuto", s.ispAuto),
+            ispSetups = j.optJSONObject("ispSetups")?.let(Isp::fromJson) ?: s.ispSetups,
         )
     }
 

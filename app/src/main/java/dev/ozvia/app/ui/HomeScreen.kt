@@ -65,8 +65,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.ozvia.app.data.CrashLog
+import dev.ozvia.app.data.Isp
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
+import dev.ozvia.app.data.VpnConfig
 import dev.ozvia.app.data.formatBytes
 import dev.ozvia.app.data.formatDuration
 import dev.ozvia.app.data.formatSpeed
@@ -75,11 +77,14 @@ import dev.ozvia.app.engine.DnsProvider
 import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () -> Unit) {
+fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () -> Unit, onOpenVpn: () -> Unit = {}) {
     val c = Ns.c
     val state by Shield.state.collectAsState()
     val live by Shield.live.collectAsState()
     val settings by Shield.settings.state.collectAsState()
+    val vpn by VpnConfig.info.collectAsState()
+    val handshake by Shield.handshake.collectAsState()
+    val link by Isp.link.collectAsState()
     val haptics = LocalHapticFeedback.current
     val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.status) { while (state.status == Status.ON) { now.longValue = System.currentTimeMillis(); delay(1000) } }
@@ -98,21 +103,27 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
 
         CrashBanner()
 
+        Spacer(Modifier.height(14.dp))
+        Segmented(listOf("Bypass", "VPN"), if (settings.vpn) 1 else 0, { i ->
+            if (i == 1 && vpn == null) onOpenVpn() else Shield.settings.update { it.copy(vpn = i == 1) }
+        })
+
         // HUD
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             PowerOrb(state.status) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onToggle() }
             Spacer(Modifier.height(16.dp))
             val (title, color) = when (state.status) {
-                Status.ON -> "On" to c.accent
+                Status.ON -> if (settings.vpn && handshake == 0L) "Waiting" to c.warn else (if (settings.vpn) "Connected" else "On") to c.accent
                 Status.CONNECTING -> "Starting" to c.warn
                 Status.STOPPING -> "Stopping" to c.muted
                 Status.ERROR -> "Couldn't start" to c.bad
                 Status.OFF -> "Off" to c.text
             }
-            Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = color, letterSpacing = (-0.5).sp)
+            Text(title, style = MaterialTheme.typography.headlineLarge, color = color)
             Spacer(Modifier.height(2.dp))
             val sub = when {
+                on && settings.vpn && handshake == 0L -> "No answer from your server yet"
                 on -> formatDuration(now.longValue - state.since)
                 state.status == Status.ERROR -> state.message ?: "Tap to try again"
                 state.status == Status.OFF && state.message != null -> state.message!!
@@ -122,19 +133,26 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
             Text(
                 sub, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
                 color = if (state.status == Status.ERROR) c.bad.copy(alpha = 0.9f) else c.muted,
-                fontFamily = if (on) FontFamily.Monospace else null,
+                fontFamily = if (on && !(settings.vpn && handshake == 0L)) FontFamily.Monospace else null,
             )
         }
 
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (settings.vpn) {
+                QuickChip("Server", vpn?.name ?: "None", Modifier.weight(1f), onOpenVpn)
+                QuickChip("Covers", if (vpn?.everything != false) "Everything" else "Some", Modifier.weight(1f), onOpenVpn)
+                QuickChip("Last reply", if (on && handshake > 0) "${((now.longValue - handshake) / 1000).coerceAtLeast(0)} s ago" else "None", Modifier.weight(1f), onOpenVpn)
+                return@Row
+            }
+            val isp = when (link) { Isp.Link.MOBILE -> Isp.carrier.value; Isp.Link.WIFI -> settings.wifiIsp; null -> "" }
+            QuickChip("ISP", isp.ifEmpty { "Choose" }, Modifier.weight(1f), onOpenBypass)
             val dnsName = if (settings.resolver.providerId == "custom") "Custom" else DnsProvider.byId(settings.resolver.providerId).name
-            QuickChip("Method", settings.desync.method.short, Modifier.weight(1f), onOpenBypass)
+            QuickChip("Method", settings.desync.method.short, Modifier.weight(1.2f), onOpenBypass)
             QuickChip("DNS", dnsName, Modifier.weight(1f), onOpenBypass)
-            QuickChip("Blocked", "${live.dnsBlocked + live.quicBlocked}", Modifier.weight(1f), onOpenBypass)
         }
 
-        if (on && settings.desync.method == DesyncMethod.NONE) {
+        if (on && !settings.vpn && settings.desync.method == DesyncMethod.NONE) {
             Spacer(Modifier.height(10.dp))
             NoticeCard(NsIcons.Info, "Reshaping is off", "Only DNS and blocking are active.", c.warn, onOpenBypass)
         }
@@ -158,12 +176,13 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Data", formatBytes(live.down + live.up), NsIcons.Bolt, Modifier.weight(1f))
-            StatTile("Connections", "${live.tcpActive + live.udpActive}", NsIcons.Network, Modifier.weight(1f))
+            if (settings.vpn) StatTile("Server", vpn?.server?.substringBeforeLast(':') ?: "None", NsIcons.Network, Modifier.weight(1f))
+            else StatTile("Connections", "${live.tcpActive + live.udpActive}", NsIcons.Network, Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!settings.vpn) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("Reshaped", "${live.desync}", NsIcons.Split, Modifier.weight(1f))
-            StatTile("DNS", "${live.dnsQueries}", NsIcons.Lock, Modifier.weight(1f))
+            StatTile("Blocked", "${live.dnsBlocked + live.quicBlocked}", NsIcons.Block, Modifier.weight(1f))
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -216,10 +235,8 @@ private fun PowerOrb(status: Status, onClick: () -> Unit) {
         pulseState = remember { mutableFloatStateOf(0.35f) }
     }
     val split = remember { Animatable(if (on) 0f else 1f) }
-    val check = remember { Animatable(if (on) 1f else 0f) }
     LaunchedEffect(status) {
-        if (on) { split.animateTo(0f, tween(450)); check.animateTo(1f, tween(300)) }
-        else { check.animateTo(0f, tween(200)); split.animateTo(if (busy) 0.5f else 1f, tween(400)) }
+        split.animateTo(if (on) 0f else if (busy) 0.5f else 1f, tween(400))
     }
     val ring = when (status) { Status.ON -> c.accent; Status.ERROR -> c.bad; Status.CONNECTING -> c.warn; else -> c.muted }
     Box(
@@ -252,7 +269,7 @@ private fun PowerOrb(status: Status, onClick: () -> Unit) {
             Modifier.size(140.dp).clip(CircleShape).background(c.surface).border(1.dp, if (on) c.accent.copy(alpha = 0.5f) else c.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            OzviaMark(62.dp, split = split.value, check = check.value)
+            OzviaMark(62.dp, split = split.value, path = if (on) c.accent else c.muted.copy(alpha = 0.55f))
         }
     }
 }
@@ -261,16 +278,16 @@ private fun PowerOrb(status: Status, onClick: () -> Unit) {
 fun StatusPill(status: Status) {
     val c = Ns.c
     val (t, col) = when (status) {
-        Status.ON -> "ON" to c.accent
-        Status.CONNECTING -> "STARTING" to c.warn
-        Status.STOPPING -> "STOPPING" to c.muted
-        Status.ERROR -> "ERROR" to c.bad
-        Status.OFF -> "OFF" to c.muted
+        Status.ON -> "On" to c.accent
+        Status.CONNECTING -> "Starting" to c.warn
+        Status.STOPPING -> "Stopping" to c.muted
+        Status.ERROR -> "Error" to c.bad
+        Status.OFF -> "Off" to c.muted
     }
     Row(Modifier.clip(RoundedCornerShape(50)).background(col.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(7.dp).clip(CircleShape).background(col))
         Spacer(Modifier.width(6.dp))
-        Text(t, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = col)
+        Text(t, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = col)
     }
 }
 
@@ -281,7 +298,7 @@ private fun QuickChip(label: String, value: String, modifier: Modifier, onClick:
         modifier.clip(RoundedCornerShape(14.dp)).background(c.surface).border(1.dp, c.outline, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
         Spacer(Modifier.height(3.dp))
         Text(value, style = MaterialTheme.typography.labelLarge, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

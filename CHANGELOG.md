@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (in progress, not released)
+
+- **New: VPN mode.** Connect to your own WireGuard server. Home has a Bypass / VPN switch and shows when the server last answered.
+- **New: Your ISP.** Ozvia keeps one method per internet provider and switches when the network changes.
+- New look: white, green, black and dark blue, with the Manrope and Inter fonts. Labels are larger and rows are tighter.
+- The home cloud server now also works for Cutvia, with separate data for each app.
+- Finder is off while the VPN is on, because every method would look fine.
+
 ## 0.4.0 (in progress, not released)
 
 - **Renamed to Ozvia** (package `dev.ozvia.app`). Android treats it as a new app; uninstall NexShield test builds first.

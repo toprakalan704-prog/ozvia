@@ -134,7 +134,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit, onOpenCloud: () -> Unit = {}) {
 
         SectionLabel("Tools")
         NsCard(Modifier.fillMaxWidth()) {
-            NavRow("My cloud", "Optional. Sync settings with your own PC", NsIcons.Network, onClick = onOpenCloud)
+            NavRow("Account and home cloud", "Optional. Sync settings with your own PC", NsIcons.Network, onClick = onOpenCloud)
             NavRow("Activity log", "What happened, newest first", NsIcons.Logs, onClick = onOpenLogs)
             NavRow("Reset settings", "Back to defaults", NsIcons.Trash) { confirmReset = true }
         }
@@ -144,10 +144,11 @@ fun SettingsScreen(onOpenLogs: () -> Unit, onOpenCloud: () -> Unit = {}) {
             Text("What leaves your phone", style = MaterialTheme.typography.titleMedium, color = c.text)
             Spacer(Modifier.height(6.dp))
             listOf(
-                "Your apps' own traffic, straight to the sites they use.",
+                "Bypass: your apps' own traffic, straight to the sites they use.",
+                "VPN: all of it, encrypted, to the WireGuard server you added.",
                 "DNS lookups, encrypted, to the resolver you pick.",
                 "Finder checks, only to sites you list, only when you tap Run.",
-                "Your settings, to your own PC, only if you set up My cloud.",
+                "Your settings and ISP name, to your own PC, only if you set up My cloud.",
             ).forEach { line ->
                 Row(Modifier.padding(vertical = 3.dp)) {
                     Text("•", color = c.accent); Spacer(Modifier.width(8.dp))
@@ -170,7 +171,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit, onOpenCloud: () -> Unit = {}) {
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Reshapes traffic on this phone so filters can't read site names. It doesn't change your IP or make you anonymous.",
+                "Bypass reshapes traffic on this phone and doesn't change your IP. VPN mode uses your own server. Neither makes you anonymous.",
                 style = MaterialTheme.typography.bodySmall, color = c.muted,
             )
         }
@@ -181,7 +182,7 @@ fun SettingsScreen(onOpenLogs: () -> Unit, onOpenCloud: () -> Unit = {}) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("Reset settings?") },
-            text = { Text("Method, DNS, blocking, app rules and theme go back to defaults.") },
+            text = { Text("Method, DNS, blocking, ISP choices, app rules and theme go back to defaults. Your VPN file stays.") },
             confirmButton = { TextButton({ Shield.settings.reset(); confirmReset = false }) { Text("Reset", color = c.bad) } },
             dismissButton = { TextButton({ confirmReset = false }) { Text("Cancel") } },
             containerColor = c.surface, titleContentColor = c.text, textContentColor = c.muted,

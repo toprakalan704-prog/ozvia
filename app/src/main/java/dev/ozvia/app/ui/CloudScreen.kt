@@ -56,7 +56,7 @@ fun CloudScreen(onBack: () -> Unit) {
                 Icon(NsIcons.Back, "Back", tint = c.text, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(6.dp))
-            Text("My cloud", style = MaterialTheme.typography.headlineMedium, color = c.text)
+            Text("Account and home cloud", style = MaterialTheme.typography.headlineMedium, color = c.text)
         }
         Spacer(Modifier.height(8.dp))
         Text(

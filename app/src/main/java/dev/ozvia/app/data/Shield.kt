@@ -59,7 +59,12 @@ object Shield {
         if (appContext == null) appContext = context.applicationContext
         if (!::settings.isInitialized) settings = SettingsStore(context.applicationContext)
         Cloud.init(context)
+        VpnConfig.init(context)
+        Isp.init(context)
     }
+
+    /** When the VPN server last answered, or 0. Only used in VPN mode. */
+    val handshake = MutableStateFlow(0L)
 
     fun setState(status: Status, message: String? = null) {
         val prev = _state.value
@@ -82,7 +87,7 @@ object Shield {
 
     fun resetSession() {
         stats.reset()
-        lastUp = 0; lastDown = 0
+        lastUp = 0; lastDown = 0; handshake.value = 0
         _live.value = LiveStats()
     }
 

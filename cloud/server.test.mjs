@@ -143,3 +143,38 @@ test("a visitor behind the tunnel can't dodge the limit with a fake address", as
   assert.equal(last, 429);
   assert.equal(await hit("203.0.113.6", 1), 200); // other people are not affected
 });
+
+test("each app has its own copy, its own way back and its own size limit", async (t) => {
+  const { call, get, login, verifier } = await start(t);
+  const { token } = await login("google", google());
+  for (const [app, v] of [["", "settings"], ["?app=cutvia-mobile", "phone"], ["?app=cutvia-studio", "pc"]])
+    assert.equal((await call("PUT", "/sync" + app, { version: 1, data: { v } }, token)).status, 200);
+  assert.equal((await call("GET", "/sync", null, token)).data.v, "settings");
+  assert.equal((await call("GET", "/sync?app=ozvia", null, token)).data.v, "settings");
+  assert.equal((await call("GET", "/sync?app=cutvia-mobile", null, token)).data.v, "phone");
+  assert.equal((await call("DELETE", "/sync?app=cutvia-mobile", null, token)).status, 200);
+  assert.equal((await call("GET", "/sync?app=cutvia-studio", null, token)).data.v, "pc");
+  for (const bad of ["other", "__proto__", "../x", ""]) assert.equal((await call("GET", "/sync?app=" + bad, null, token)).status, 400);
+
+  const big = { version: 2, data: { v: "x".repeat(300_000) } };
+  assert.equal((await call("PUT", "/sync?app=cutvia-studio", big, token)).status, 200);
+  // Node may close the connection while the rest is still being sent, so a refusal can arrive as either.
+  const refused = async (...a) => call(...a).then((r) => r.status, () => "closed");
+  assert.ok([413, "closed"].includes(await refused("PUT", "/sync", big, token)));
+  assert.ok([401, "closed"].includes(await refused("PUT", "/sync?app=cutvia-studio", big)));
+  assert.equal((await call("GET", "/sync", null, token)).version, 1);
+  assert.equal((await call("PUT", "/sync?app=cutvia-studio", { version: 3, data: {} })).status, 401);
+
+  const c = "challenge=" + crypto.createHash("sha256").update(verifier).digest("base64url");
+  const returnsTo = async (q) => {
+    const go = await get(`/auth/google/start?${c}${q}`);
+    if (go.status !== 302) return go.status;
+    const state = new URL(go.headers.get("location")).searchParams.get("state");
+    return (await get(`/auth/google/callback?error=x&state=${encodeURIComponent(state)}`)).headers.get("location").split("?")[0];
+  };
+  assert.equal(await returnsTo(""), "ozvia://login");
+  assert.equal(await returnsTo("&app=cutvia-mobile"), "cutvia://login");
+  assert.equal(await returnsTo("&app=cutvia-studio&port=53683"), "http://127.0.0.1:53683/callback");
+  for (const bad of ["&app=cutvia-studio", "&app=cutvia-studio&port=80", "&app=cutvia-studio&port=1@evil.example", "&app=ozvia&port=53682", "&app=evil"])
+    assert.equal(await returnsTo(bad), 400);
+});

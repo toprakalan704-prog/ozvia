@@ -1,7 +1,8 @@
-# Ozvia Cloud
+# Home Cloud
 
-Your own optional cloud for Ozvia. It runs on your PC and laptop, and syncs app settings for people you invite.
-Ozvia works fully without it. It never carries anyone's internet traffic.
+Your own optional cloud for **Ozvia** and **Cutvia**. It runs on your PC and laptop and works for people you invite.
+Ozvia saves its settings here. Cutvia saves projects: the edits and file names, never the videos.
+Both apps work fully without it. It never carries anyone's internet traffic; for that, see [HOME-VPN](../docs/HOME-VPN.md).
 
 1. Double-click `start.bat`. The first run makes `config.json`.
 2. Put your email and your friends' emails in `invited`, and fill in at least one sign-in:
@@ -18,4 +19,10 @@ Ozvia works fully without it. It never carries anyone's internet traffic.
 
 Tests: `node --test`
 
-In the app: Settings > My cloud, enter the address of each PC, sign in, then Save or Restore. Each PC shows up under its Windows name.
+In the apps, enter the address of each PC, sign in, then save or restore:
+
+- Ozvia: Settings > Account and home cloud
+- Cutvia Mobile: the account card on Home
+- Cutvia Studio: Help > Account and home cloud. On the server PC itself, `http://127.0.0.1:8787` works too.
+
+Each PC shows up under its Windows name. The two apps never see each other's data.

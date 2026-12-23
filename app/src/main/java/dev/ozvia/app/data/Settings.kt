@@ -7,6 +7,7 @@ import dev.ozvia.app.engine.DesyncMethod
 import dev.ozvia.app.engine.ResolverConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.json.JSONObject
 
 enum class ThemeMode { SYSTEM, DARK, LIGHT }
 enum class AppMode(val label: String) { BYPASS("Bypass selected apps"), ONLY("Only selected apps") }
@@ -38,9 +39,14 @@ data class Settings(
     val notificationSpeed: Boolean = true,
     val probeSites: String = "youtube.com\ndiscord.com\nwikipedia.org\ntwitter.com",
     val onboarded: Boolean = false,
+    /** VPN mode: traffic goes to the user's own WireGuard server instead of being reshaped on the phone. */
+    val vpn: Boolean = false,
+    val wifiIsp: String = "",
+    val ispAuto: Boolean = true,
+    val ispSetups: Map<String, IspSetup> = emptyMap(),
 ) {
     /** Settings that need the VPN interface rebuilt (not just read on the next connection). */
-    fun tunnelSignature() = listOf(appMode, apps.sorted())
+    fun tunnelSignature() = listOf(vpn, appMode, apps.sorted())
 }
 
 class SettingsStore(context: Context) {
@@ -101,6 +107,10 @@ class SettingsStore(context: Context) {
             notificationSpeed = p.getBoolean("notificationSpeed", d.notificationSpeed),
             probeSites = p.getString("probeSites", d.probeSites)!!,
             onboarded = p.getBoolean("onboarded", d.onboarded),
+            vpn = p.getBoolean("vpn", d.vpn),
+            wifiIsp = p.getString("wifiIsp", "")!!,
+            ispAuto = p.getBoolean("ispAuto", d.ispAuto),
+            ispSetups = runCatching { Isp.fromJson(JSONObject(p.getString("ispSetups", "{}")!!)) }.getOrDefault(emptyMap()),
         )
     }
 
@@ -135,6 +145,10 @@ class SettingsStore(context: Context) {
             .putBoolean("notificationSpeed", s.notificationSpeed)
             .putString("probeSites", s.probeSites)
             .putBoolean("onboarded", s.onboarded)
+            .putBoolean("vpn", s.vpn)
+            .putString("wifiIsp", s.wifiIsp)
+            .putBoolean("ispAuto", s.ispAuto)
+            .putString("ispSetups", Isp.toJson(s.ispSetups).toString())
             .apply()
     }
 }
