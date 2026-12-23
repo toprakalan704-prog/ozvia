@@ -57,6 +57,16 @@ class ScreensRenderTest {
         Isp.onNetwork(Isp.Link.WIFI, "")
     }
 
+    /** On for a while already, so the timer matches the data shown. */
+    private fun on() {
+        Shield.setState(Status.ON)
+        Shield::class.java.getDeclaredField("_state").apply { isAccessible = true }.let {
+            @Suppress("UNCHECKED_CAST")
+            (it.get(Shield) as kotlinx.coroutines.flow.MutableStateFlow<dev.ozvia.app.data.TunnelState>).value =
+                dev.ozvia.app.data.TunnelState(Status.ON, System.currentTimeMillis() - 4_360_000)
+        }
+    }
+
     private fun vpn() { check(dev.ozvia.app.data.VpnConfig.import(sampleVpn(), "Home PC.conf") == null); Shield.settings.update { it.copy(vpn = true) } }
 
     private fun busyLive(): LiveStats {
@@ -98,13 +108,13 @@ class ScreensRenderTest {
     @Test fun homeOff() = render("03-home-off") { AppShell({}) }
 
     @Test fun homeOn() {
-        Shield.setState(Status.ON)
+        Isp.chooseWifi("TurkNet"); on()
         Shield.setLive(busyLive())
         render("04-home-on") { AppShell({}) }
     }
 
     @Test fun homeVpn() {
-        vpn(); Shield.setState(Status.ON); Shield.setLive(busyLive()); Shield.handshake.value = System.currentTimeMillis() - 42_000
+        vpn(); on(); Shield.setLive(busyLive()); Shield.handshake.value = System.currentTimeMillis() - 42_000
         render("16-home-vpn") { AppShell({}) }
     }
 

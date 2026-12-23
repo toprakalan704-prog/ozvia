@@ -1,62 +1,67 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ozvia privacy policy</title><link rel="icon" href="/icon.svg" type="image/svg+xml">
-<style>:root{--bg:#F3F3F5;--card:#fff;--tx:#111114;--mu:#5F5F66;--ac:#087F52;--line:#E4E4E8}@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#17171A;--tx:#F2F2F5;--mu:#A2A2AA;--ac:#2FD08C;--line:#2A2A2F}}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif}main{max-width:760px;margin:0 auto;padding:24px 20px 60px}article{background:var(--card);border-radius:26px;padding:24px 26px}a{color:var(--ac)}h1{letter-spacing:-.8px}h2{margin-top:28px;font-size:20px}table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}code{font-size:14px}</style></head>
-<body><main><p><a href="/">← Ozvia</a></p><article><h1>Ozvia privacy policy</h1>
-<p>Last updated: 21 December 2026</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ozvia privacy policy</title>
+<meta name="description" content="What Ozvia does with your traffic, what stays on your phone and what goes to servers you choose.">
+<meta name="theme-color" content="#05080f">
+<link rel="canonical" href="https://ozvia-vert.vercel.app/privacy">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="/"><img src="/icon.svg" width="34" height="34" alt="">ozvia</a><a class="btn" href="/#download">Download</a></header>
+<main id="main" class="band light"><div class="wrap doc">
+<h1>Ozvia privacy policy</h1>
+<p>Last updated: 23 December 2026</p>
 <p>Ozvia is an Android app made by Toprak ("Prime"), a solo developer in Turkey. This policy covers the Ozvia app only.</p>
 <h2>The short version</h2>
-<p>Ozvia does not collect, store or send any of your data to me or to anyone else. There is no account, no server, no ads and no analytics.</p>
+<p>Ozvia does not collect, store or send any of your data to me or to anyone else. No account is needed, and there are no ads and no analytics. VPN mode and the home cloud are optional, use servers <strong>you</strong> choose, and are off until you set them up.</p>
 <h2>What Ozvia does with your traffic</h2>
-<p>Ozvia uses Android's VPN feature (<code>VpnService</code>) to handle your phone's internet traffic <strong>on the phone itself</strong>. It changes how the first packets of a connection are split, so that network filters can't read which site you're opening. The traffic then goes directly to the website or app server, the same as without Ozvia.</p>
+<h3>Bypass mode</h3>
+<p>Ozvia uses Android’s VPN feature (<code>VpnService</code>) to handle your phone’s internet traffic <strong>on the phone itself</strong>. It changes how the first packets of a connection are split, so that network filters can’t read which site you’re opening. The traffic then goes directly to the website or app server, the same as without Ozvia.</p>
 <ul>
-<li>Ozvia does <strong>not</strong> send your traffic through any server of mine.</li>
-<li>Ozvia does <strong>not</strong> hide your IP address, encrypt your traffic or make you anonymous. It is not a VPN service.</li>
-<li>Ozvia does <strong>not</strong> read the content of your connections. Most of it is encrypted (HTTPS), and Ozvia doesn't decrypt anything.</li>
+<li>Bypass does <strong>not</strong> send your traffic through any server.</li>
+<li>Bypass does <strong>not</strong> hide your IP address, encrypt your traffic or make you anonymous.</li>
+<li>Ozvia does <strong>not</strong> read the content of your connections. Most of it is encrypted (HTTPS), and Ozvia doesn’t decrypt anything.</li>
 </ul>
+<h3>VPN mode</h3>
+<p>If you add a WireGuard configuration and choose VPN, your traffic is encrypted and sent to the server named in that file. I don’t run any such server and can’t see that traffic. Whoever runs the server can see which addresses you connect to, and their own privacy policy applies. DNS lookups go to the DNS server named in the file.</p>
 <h2>DNS</h2>
-<p>To find a site's address, Ozvia sends DNS lookups to the provider you choose in the app: Cloudflare, Quad9, Google, AdGuard, Mullvad, Cloudflare Family, or a custom server you enter. Encrypted DNS (DoH or DoT) is the default; plain DNS is only used if you pick it. That provider sees which domain names you look up, as your normal DNS provider would, and their own privacy policy applies. You can change it at any time.</p>
+<p>To find a site’s address in Bypass mode, Ozvia sends DNS lookups to the provider you choose in the app: Cloudflare, Quad9, Google, AdGuard, Mullvad, Cloudflare Family, or a custom server you enter. Encrypted DNS (DoH or DoT) is the default; plain DNS is only used if you pick it. That provider sees which domain names you look up, as your normal DNS provider would, and their own privacy policy applies. You can change it at any time.</p>
 <h2>Other requests the app makes itself</h2>
 <ul>
 <li><strong>Finder</strong>, only when you tap Run: a TLS handshake and an HTTP <code>HEAD</code> request to each site in your own list, to see which method works on your network.</li>
+<li><strong>Account and home cloud</strong>, only if you set it up: your Ozvia settings, including the ISP names you picked, and your email go to the server addresses you enter. Google, Microsoft or an email code is used to sign in. Whoever runs that server can see the settings you save there, including your app list and block lists. You can delete them in the app. Your internet traffic and your VPN configuration never go through it.</li>
 <li>Nothing else: no update checks, no telemetry, no crash uploads.</li>
 </ul>
 <h2>Data kept on your phone</h2>
 <ul>
-<li>Your settings (method, DNS choice, app list, toggles).</li>
+<li>Your settings (method, DNS choice, app list, ISP names, toggles). The mobile carrier’s name is read from the SIM to pick the right method; it isn’t sent anywhere unless you save your settings to your home cloud.</li>
+<li>Your VPN configuration, if you add one. It holds a private key, so it is encrypted with a key kept in Android’s keystore.</li>
 <li>An activity log of recent events, such as "connected" or "method changed". It stays on the phone, is never uploaded, and you can clear it in Settings. A DNS query log exists but is off unless you turn it on.</li>
 <li>If the app crashes, a crash report is saved on the phone. Home shows it on the next launch; you can share it yourself or dismiss it. Nothing is sent automatically.</li>
 </ul>
 <p>Ozvia turns off Android backups (<code>allowBackup="false"</code>), so none of this is copied to cloud backups.</p>
 <h2>Permissions and why</h2>
-<table>
-<thead>
-<tr>
-<th>Permission</th>
-<th>Why</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Internet, network state</td>
-<td>To pass your traffic through and notice network changes</td>
-</tr>
-<tr>
-<td>VPN (<code>BIND_VPN_SERVICE</code>)</td>
-<td>Android's way to let Ozvia handle traffic on the phone</td>
-</tr>
-<tr>
-<td>Foreground service, notifications</td>
-<td>Keeps Ozvia running and shows live speed in the notification</td>
-</tr>
-<tr>
-<td>Run at startup</td>
-<td>Only if you turn on "Start on boot"</td>
-</tr>
-</tbody>
-</table>
+<div class="scroll"><table><thead><tr><th scope="col">Permission</th><th scope="col">Why</th></tr></thead><tbody>
+<tr><td>Local network</td><td>So casting, printers and other devices at home keep working while Ozvia is on</td></tr>
+<tr><td>Internet, network state</td><td>To pass your traffic through and notice network changes</td></tr>
+<tr><td>VPN (<code>BIND_VPN_SERVICE</code>)</td><td>Android’s way to let Ozvia handle traffic, in both modes</td></tr>
+<tr><td>Foreground service, notifications</td><td>Keeps Ozvia running and shows live speed in the notification</td></tr>
+<tr><td>Run at startup</td><td>Only if you turn on "Start on boot"</td></tr>
+</tbody></table></div>
+<h2>This website</h2>
+<p>It has no cookies, analytics or scripts from other sites. Vercel hosts it and processes your IP address and request details to deliver the pages. Your language choice is kept in your browser only.</p>
 <h2>Children</h2>
 <p>Ozvia collects nothing from anyone, including children.</p>
 <h2>Changes</h2>
-<p>If this policy ever changes, the new version will be in the app and at ozvia-vert.vercel.app/privacy, with a new date at the top.</p>
+<p>If this policy ever changes, the new version will be in the app and at <a href="/privacy">ozvia-vert.vercel.app/privacy</a>, with a new date at the top.</p>
 <h2>Contact</h2>
-<p>Contact details will be added with the first release.</p></article></main></body></html>
+<p>Contact details will be added with the first release.</p>
+</div></main>
+<footer class="foot wrap"><span>© 2026 Ozvia</span><nav aria-label="Footer"><a href="/">Home</a></nav></footer>
+</body>
+</html>
