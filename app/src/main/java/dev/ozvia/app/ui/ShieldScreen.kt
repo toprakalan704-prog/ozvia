@@ -131,7 +131,8 @@ private fun StrategyTab(s: Settings) {
                     if (sel) Icon(NsIcons.Check, null, tint = c.accent, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(p.blurb, style = MaterialTheme.typography.bodySmall, color = c.muted, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) 3 else 2
+                Text(p.blurb, style = MaterialTheme.typography.bodySmall, color = c.muted, minLines = lines, maxLines = lines, overflow = TextOverflow.Ellipsis)
             }
         }
     }

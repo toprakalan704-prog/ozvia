@@ -306,7 +306,10 @@ private fun QuickChip(label: String, value: String, modifier: Modifier, onClick:
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
         Spacer(Modifier.height(3.dp))
-        Text(value, style = MaterialTheme.typography.labelLarge, color = c.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // A single word shrinks a little rather than breaking in the middle.
+        val style = MaterialTheme.typography.labelLarge
+        Text(value, style = style, color = c.text, maxLines = if (' ' in value) 2 else 1, overflow = TextOverflow.Ellipsis,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = style.fontSize * 0.7f, maxFontSize = style.fontSize))
     }
 }
 

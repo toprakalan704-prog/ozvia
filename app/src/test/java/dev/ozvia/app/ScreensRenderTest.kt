@@ -119,6 +119,14 @@ class ScreensRenderTest {
         render("20-home-big-text") { AppShell({}) }
     }
 
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.6f) fun homeOnBiggestText() {
+        on(); Shield.setLive(busyLive())
+        render("21-home-biggest-text") { AppShell({}) }
+    }
+
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.3f) fun shieldBigText() =
+        render("22-bypass-big-text") { AppShell({}, initialTab = 1) }
+
     @Test fun homeVpn() {
         vpn(); on(); Shield.setLive(busyLive()); Shield.handshake.value = System.currentTimeMillis() - 42_000
         render("16-home-vpn") { AppShell({}) }

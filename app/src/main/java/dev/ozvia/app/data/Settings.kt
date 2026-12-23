@@ -17,7 +17,7 @@ data class Preset(val id: String, val name: String, val blurb: String, val desyn
 val presets = listOf(
     Preset("balanced", "Balanced", "Works on most networks.", DesyncConfig(DesyncMethod.TLS_RECORD_SPLIT)),
     Preset("light", "Light", "Fastest. For mild filtering.", DesyncConfig(DesyncMethod.SPLIT)),
-    Preset("strong", "Strong", "For stubborn filters.", DesyncConfig(DesyncMethod.DISORDER, httpMixCase = true)),
+    Preset("strong", "Strong", "Try it if Balanced fails.", DesyncConfig(DesyncMethod.DISORDER, httpMixCase = true)),
     Preset("chunks", "Chunked", "Tiny packets. Last resort.", DesyncConfig(DesyncMethod.CHUNKS, chunkSize = 2, chunkCount = 24)),
     Preset("dns", "DNS only", "Private DNS and ad blocking.", DesyncConfig(DesyncMethod.NONE)),
 )
