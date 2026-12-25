@@ -2,6 +2,7 @@ package dev.ozvia.app.data
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
 import dev.ozvia.app.engine.EngineStats
 import dev.ozvia.app.engine.EventSink
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,6 +130,13 @@ fun formatSpeed(bps: Long): String = when {
     bps < 1024 -> "$bps B/s"
     bps < 1024 * 1024 -> String.format(java.util.Locale.US, "%.0f KB/s", bps / 1024.0)
     else -> String.format(java.util.Locale.US, "%.1f MB/s", bps / 1048576.0)
+}
+
+/** Strict Private DNS (hostname set) bypasses Ozvia's resolver. Automatic / opportunistic does not. */
+fun strictPrivateDns(context: Context): Boolean {
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return false
+    val props = cm.activeNetwork?.let { cm.getLinkProperties(it) } ?: return false
+    return props.isPrivateDnsActive && !props.privateDnsServerName.isNullOrBlank()
 }
 
 fun formatDuration(ms: Long): String {

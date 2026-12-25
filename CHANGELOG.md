@@ -11,6 +11,9 @@
 - **Finder is reliable now.** It tries every site up to five times per method. Some filters block only part of the connections, and one lucky try used to read "Nothing blocked here".
 - Home no longer cuts off the method and DNS names when the phone uses larger text.
 - Finder is off while the VPN is on, because every method would look fine.
+- The website download button installs the Android 17 APK from the public `ozvia-releases` repo.
+- Home warns when Android Private DNS is set to a strict hostname.
+- "Include only" with no apps picked no longer starts a tunnel that covers every app.
 
 ## 0.4.0 (in progress, not released)
 

@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import dev.ozvia.app.data.strictPrivateDns
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,9 +88,13 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
     val vpn by VpnConfig.info.collectAsState()
     val handshake by Shield.handshake.collectAsState()
     val link by Isp.link.collectAsState()
+    val carrier by Isp.carrier.collectAsState()
     val haptics = LocalHapticFeedback.current
+    val ctx = LocalContext.current
     val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var privateDns by remember { mutableStateOf(strictPrivateDns(ctx)) }
     LaunchedEffect(state.status) { while (state.status == Status.ON) { now.longValue = System.currentTimeMillis(); delay(1000) } }
+    LaunchedEffect(Unit) { while (true) { privateDns = strictPrivateDns(ctx); delay(2000) } }
     val on = state.status == Status.ON
     val busy = state.status == Status.CONNECTING || state.status == Status.STOPPING
 
@@ -104,6 +109,11 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
         }
 
         CrashBanner()
+
+        if (privateDns) {
+            Spacer(Modifier.height(10.dp))
+            NoticeCard(NsIcons.Info, "Private DNS is on", "Set Android Private DNS to Off or Automatic, or it overrides Ozvia.", c.warn)
+        }
 
         Spacer(Modifier.height(14.dp))
         Segmented(listOf("Bypass", "VPN"), if (settings.vpn) 1 else 0, { i ->
@@ -147,7 +157,7 @@ fun HomeScreen(onToggle: () -> Unit, onOpenBypass: () -> Unit, onOpenLogs: () ->
                 QuickChip("Last reply", if (on && handshake > 0) "${((now.longValue - handshake) / 1000).coerceAtLeast(0)} s ago" else "None", Modifier.weight(1f), onOpenVpn)
                 return@Row
             }
-            val isp = when (link) { Isp.Link.MOBILE -> Isp.carrier.value; Isp.Link.WIFI -> settings.wifiIsp; null -> "" }
+            val isp = when (link) { Isp.Link.MOBILE -> carrier; Isp.Link.WIFI -> settings.wifiIsp; null -> "" }
             val dnsName = if (settings.resolver.providerId == "custom") "Custom" else DnsProvider.byId(settings.resolver.providerId).name
             // Each chip gets room for its own text, so "Record + Split" and "Cloudflare" are not cut off next to a short one.
             val chips = listOf("ISP" to isp.ifEmpty { "Choose" }, "Method" to settings.desync.method.short, "DNS" to dnsName)

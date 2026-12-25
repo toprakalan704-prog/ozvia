@@ -131,6 +131,15 @@ class VpnTest {
         service.destroy()
     }
 
+    @Test fun includeOnlyWithNoAppsDoesNotStart() {
+        Shield.settings.update { it.copy(appMode = AppMode.ONLY, apps = emptySet(), vpn = false) }
+        val service = Robolectric.buildService(OzviaVpnService::class.java).create()
+        service.get().onStartCommand(android.content.Intent(app, OzviaVpnService::class.java).setAction(OzviaVpnService.ACTION_START), 0, 1)
+        assertEquals(Status.ERROR, Shield.state.value.status)
+        assertTrue(Shield.state.value.message!!.contains("Apps tab"))
+        service.destroy()
+    }
+
     @Test fun vpnStaysOnThisPhoneWhenSyncing() {
         val secret = KeyPair().privateKey.toBase64()
         VpnConfig.import(sampleVpn(secret), "Home")

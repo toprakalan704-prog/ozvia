@@ -33,7 +33,7 @@ Android 17 only (API 37).
 
 ## Install
 
-The easiest way is [Obtainium](https://github.com/ImranR98/Obtainium): add this repository's link and you'll get updates straight from the releases. You can also download the APK from Releases or from [ozvia-vert.vercel.app](https://ozvia-vert.vercel.app).
+The easiest way is [Obtainium](https://github.com/ImranR98/Obtainium): add `https://github.com/toprakalan704-prog/ozvia-releases` and you'll get updates straight from the public releases. You can also download the APK from [ozvia-releases](https://github.com/toprakalan704-prog/ozvia-releases/releases) or from [ozvia-vert.vercel.app](https://ozvia-vert.vercel.app). Source may be private; the APKs stay public on that releases repo.
 
 ### Verify the download
 
@@ -44,7 +44,10 @@ sha256sum ozvia-<version>.apk
 apksigner verify --print-certs ozvia-<version>.apk
 ```
 
-Signing certificate SHA-256: `published with the first release`
+Current Android 17 APK (`Ozvia-0.5.0.apk`):
+
+- SHA-256: `3edf88fcf238b6b8d07eaa3b5a54684167b41f5716f36289d2e26ddfcc557efc`
+- Signing certificate SHA-256: `95cd3fd82cca1975e7da47af05336682ee761c0e5260a717d02fd367cb384a1a` (Android Debug until the release keystore is configured)
 
 ## Build
 
