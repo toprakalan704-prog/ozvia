@@ -86,6 +86,6 @@ buildTypes {
 - Push this project to a GitHub repo called `ozvia`. Public is best for trust; at minimum make the networking code public.
 - Add the four signing secrets, then tag `v0.4.0`. `.github/workflows/release.yml` builds, signs and publishes the release with its SHA-256.
 - The download site lives on Vercel (`site/`). After the first release, fill in `RELEASE` in `site/app.js` and redeploy.
-- Tell people to install with **Obtainium** pointed at the GitHub repo: they get updates straight from your releases, with no store in between.
+- Tell people to install with **Obtainium** pointed at `https://github.com/toprakalan704-prog/ozvia-releases`: they get updates straight from the public releases, even if the source repo is private.
 - Optional, later: submit to **IzzyOnDroid**. It picks up APKs from GitHub Releases and adds another independent place to get Ozvia.
 - Check `PRIVACY.md` against the real code before going public, especially the DNS providers and the "Local network" permission reason. It has to be exactly true.

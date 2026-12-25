@@ -167,6 +167,10 @@ class OzviaVpnService : VpnService() {
         Shield.resetSession()
         Shield.setState(Status.CONNECTING)
         val settings = Shield.settings.value
+        if (settings.appMode == AppMode.ONLY && settings.apps.isEmpty()) {
+            fail("Pick at least one app on the Apps tab first.")
+            return
+        }
         if (settings.vpn) { startVpn(settings); return }
         try {
             applySettings(settings, initial = true)

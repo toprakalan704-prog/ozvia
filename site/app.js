@@ -1,5 +1,18 @@
-// Set when the first signed release exists: { version, size, apk, cert }. Until then the page says "coming soon".
-const RELEASE = null;
+// Public downloads live on the releases-only repo, so they keep working if the source repo is private.
+const RELEASES_OWNER = "toprakalan704-prog";
+const RELEASES_REPO = "ozvia-releases";
+const RELEASES_PAGE = `https://github.com/${RELEASES_OWNER}/${RELEASES_REPO}/releases`;
+const RELEASES_API = `https://api.github.com/repos/${RELEASES_OWNER}/${RELEASES_REPO}/releases`;
+
+// Known Android 17 build. Used until the live GitHub feed answers, and if that feed is unreachable.
+const FALLBACK = {
+  version: "0.5.0",
+  size: "42.8 MB",
+  apk: "/Ozvia-0.5.0.apk",
+  sha256: "3edf88fcf238b6b8d07eaa3b5a54684167b41f5716f36289d2e26ddfcc557efc",
+  cert: "95cd3fd82cca1975e7da47af05336682ee761c0e5260a717d02fd367cb384a1a",
+  page: RELEASES_PAGE,
+};
 
 const TR = {
   title: "Ozvia: Android 17 için DPI aşma ve VPN",
@@ -28,14 +41,67 @@ const TR = {
   s2: "APK’yı kur", s2p: "İndirdiğin dosyayı aç ve Android sorduğunda tarayıcına kurma izni ver.",
   s3: "VPN isteğine izin ver", s3p: "Android bunu iki modda da gösterir, çünkü bir uygulama trafiği ancak böyle işleyebilir.",
   s4: "Büyük düğmeye dokun", s4p: "Bir site hâlâ açılmıyorsa Finder’ı çalıştır.",
-  dH: "İndir", dP: "Ozvia henüz yayınlanmadı. Gerçek telefonlardaki testler bitince APK burada olacak.", soon: "Çok yakında",
-  dN: "Yalnızca Android 17. Ozvia’yı sadece bu siteden veya GitHub sürümlerinden indir.",
+  dH: "İndir", dP: "Android 17 APK’sını indir. Kurmadan önce SHA-256 ve imza sertifikasını kontrol et.",
+  soon: "APK indir",
+  dN: "Yalnızca Android 17. Ozvia’yı yalnızca bu siteden veya herkese açık sürüm deposundan indir.",
+  gh: "GitHub sürümleri",
+  sha: "APK SHA-256",
   cert: "İmza sertifikası (SHA-256)", priv: "Gizlilik",
+  debug: "Bu APK Android Debug sertifikasıyla imzalı. İlk resmi yayın anahtarı hazır olunca parmak izi değişir.",
 };
 
 const nodes = [...document.querySelectorAll("[data-t]")].map((el) => [el, el.dataset.t, el.textContent]);
 const enTitle = document.title;
 const button = document.getElementById("lang");
+let current = FALLBACK;
+
+function formatSize(bytes) {
+  if (!bytes && bytes !== 0) return "";
+  return `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+function pickApk(release) {
+  const assets = release?.assets || [];
+  return assets.find((a) => /\.apk$/i.test(a.name)) || null;
+}
+
+function fromRelease(release) {
+  const apk = pickApk(release);
+  if (!apk) return null;
+  const body = release.body || "";
+  const sha = (body.match(/SHA-256:\s*`?([0-9a-fA-F]{64})`?/) || [])[1] || (apk.digest || "").replace(/^sha256:/i, "") || FALLBACK.sha256;
+  const cert = (body.match(/Signing certificate SHA-256:\s*`?([0-9a-fA-F]{64})`?/) || [])[1] || FALLBACK.cert;
+  const version = String(release.tag_name || "").replace(/^v/, "") || FALLBACK.version;
+  return {
+    version,
+    size: formatSize(apk.size) || FALLBACK.size,
+    apk: apk.browser_download_url,
+    sha256: sha.toLowerCase(),
+    cert: cert.toLowerCase(),
+    page: release.html_url || RELEASES_PAGE,
+  };
+}
+
+function applyRelease(release, lang) {
+  current = release;
+  const tr = lang === "tr";
+  const a = document.getElementById("dl");
+  a.href = release.apk;
+  a.setAttribute("download", `Ozvia-${release.version}.apk`);
+  a.removeAttribute("aria-disabled");
+  a.removeAttribute("data-t");
+  a.textContent = `${tr ? "APK indir" : "Download APK"} · ${release.version}`;
+  document.getElementById("dlinfo").textContent = tr
+    ? `Android 17 · ${release.size}. Kurmadan önce SHA-256 ve imza sertifikasını kontrol et.`
+    : `Android 17 · ${release.size}. Check the SHA-256 and signing certificate before you install.`;
+  document.getElementById("shav").textContent = release.sha256;
+  document.getElementById("certv").textContent = release.cert;
+  document.getElementById("facts").hidden = false;
+  const gh = document.getElementById("gh");
+  if (gh) gh.href = release.page || RELEASES_PAGE;
+  const note = document.getElementById("debugnote");
+  if (note) note.hidden = release.cert !== FALLBACK.cert;
+}
 
 function show(lang) {
   const tr = lang === "tr";
@@ -44,15 +110,22 @@ function show(lang) {
   for (const [el, key, en] of nodes) el.textContent = tr ? TR[key] ?? en : en;
   button.textContent = tr ? "English" : "Türkçe";
   button.lang = tr ? "en" : "tr";
-  if (RELEASE) {
-    const a = document.getElementById("dl");
-    a.href = RELEASE.apk;
-    a.removeAttribute("aria-disabled");
-    a.textContent = `${tr ? "APK indir" : "Download APK"} · ${RELEASE.version}`;
-    document.getElementById("dlinfo").textContent = `Android 17 · ${RELEASE.size}`;
-    document.getElementById("certv").textContent = RELEASE.cert;
-    document.getElementById("facts").hidden = false;
-  }
+  applyRelease(current, lang);
+}
+
+async function loadRelease() {
+  try {
+    const latest = await fetch(`${RELEASES_API}/latest`, { headers: { Accept: "application/vnd.github+json" } });
+    if (latest.ok) {
+      const parsed = fromRelease(await latest.json());
+      if (parsed) { applyRelease(parsed, document.documentElement.lang); return; }
+    }
+    const list = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (!list.ok) return;
+    const releases = await list.json();
+    const parsed = (releases || []).filter((r) => !r.draft).map(fromRelease).find(Boolean);
+    if (parsed) applyRelease(parsed, document.documentElement.lang);
+  } catch { /* keep the fallback download */ }
 }
 
 let saved = null;
@@ -64,3 +137,4 @@ button.addEventListener("click", () => {
   show(next);
   try { localStorage.setItem("ozvia-lang", next); } catch { /* keeps working for this visit */ }
 });
+loadRelease();

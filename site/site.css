@@ -77,4 +77,5 @@ main:has(#m-vpn:checked) .vpn-only{display:block!important}main:has(#m-vpn:check
 @media (max-width:820px){.hero,.pair,.dl{grid-template-columns:minmax(0,1fr)}.hero .phone{width:min(82%,300px)}.hero{padding-top:.75rem}}
 @media (max-width:420px){.path{font-size:.86rem}.path li+li::before{margin:0 .4rem}.compare{font-size:.88rem}}
 .note{margin-top:1rem}
-.facts{margin:1.2rem 0 0;font-size:.92rem}.facts dt{color:var(--pale)}.facts dd{margin:0}
+.facts{margin:1.2rem 0 0;font-size:.92rem}.facts dt{color:var(--pale);margin-top:.7rem}.facts dd{margin:0}
+#download .quiet a{color:var(--sky)}
