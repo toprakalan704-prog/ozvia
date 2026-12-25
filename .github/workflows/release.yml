@@ -21,6 +21,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_RELEASES_TOKEN: ${{ secrets.OZVIA_RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,7 +80,8 @@ jobs:
           generate_release_notes: true
 
       - name: Publish the public download on ozvia-releases
-        if: ${{ secrets.OZVIA_RELEASES_TOKEN != '' }}
+        # GitHub doesn't allow secrets in "if", and then refuses the whole file. Hence the variable.
+        if: env.HAS_RELEASES_TOKEN == 'true'
         uses: softprops/action-gh-release@v2
         with:
           repository: toprakalan704-prog/ozvia-releases
