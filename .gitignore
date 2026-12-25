@@ -15,6 +15,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
+!site/*.apk
 *.aab
 
 # Kotlin compiler session data

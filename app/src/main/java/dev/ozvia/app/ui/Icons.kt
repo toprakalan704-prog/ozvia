@@ -50,5 +50,8 @@ object NsIcons {
     val Close = icon("close", "M6.5 6.5 L17.5 17.5", "M17.5 6.5 L6.5 17.5")
     val Filter = icon("filter", "M4 5 H20 L14 12.5 V19 L10 20.5 V12.5 Z")
     val Network = icon("network", "M12 4 A2.5 2.5 0 1 0 12.01 4 Z", "M5 16 A2.5 2.5 0 1 0 5.01 16 Z", "M19 16 A2.5 2.5 0 1 0 19.01 16 Z", "M12 9 V12", "M12 12 L6.5 16.5", "M12 12 L17.5 16.5")
+    val Key = icon("key", "M8 11.5 A4 4 0 1 0 8.01 11.5 Z", "M11 12.8 L19.5 4.3", "M16 7.8 L18.6 10.4")
+    val Wifi = icon("wifi", "M3 9.5 C8 4.8 16 4.8 21 9.5", "M6.5 13.2 C9.6 10.3 14.4 10.3 17.5 13.2", "M12 17.6 V17.7")
+    val Signal = icon("signal", "M5 19 V15.5", "M9.7 19 V12", "M14.4 19 V8.5", "M19 19 V5")
     val Heart = icon("heart", "M12 20 C5 15.5 3 12 3 9 A4.5 4.5 0 0 1 12 7 A4.5 4.5 0 0 1 21 9 C21 12 19 15.5 12 20 Z")
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 (in progress, not released)
+
+- **New: VPN mode.** Connect to your own WireGuard server. Home has a Bypass / VPN switch and shows when the server last answered.
+- **New: Your ISP.** Ozvia keeps one method per internet provider and switches when the network changes.
+- New look: white, green, black and dark blue, with the Manrope and Inter fonts. Labels are larger and rows are tighter.
+- The home cloud server now also works for Cutvia, with separate data for each app.
+- New website in English and Turkish. Its privacy page is made from PRIVACY.md with `python3 scripts/privacy_page.py`.
+- The WireGuard licences now ship inside the app.
+- **Finder is reliable now.** It tries every site up to five times per method. Some filters block only part of the connections, and one lucky try used to read "Nothing blocked here".
+- Home no longer cuts off the method and DNS names when the phone uses larger text.
+- Finder is off while the VPN is on, because every method would look fine.
+- The website download button installs the Android 17 APK from the public `ozvia-releases` repo.
+- Home warns when Android Private DNS is set to a strict hostname.
+- "Include only" with no apps picked no longer starts a tunnel that covers every app.
+
 ## 0.4.0 (in progress, not released)
 
 - **Renamed to Ozvia** (package `dev.ozvia.app`). Android treats it as a new app; uninstall NexShield test builds first.

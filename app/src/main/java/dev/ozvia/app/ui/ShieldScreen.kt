@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.ozvia.app.data.Isp
 import dev.ozvia.app.data.Settings
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.presets
@@ -61,6 +62,8 @@ import dev.ozvia.app.engine.DnsProvider
 import dev.ozvia.app.engine.DomainSet
 import dev.ozvia.app.engine.SocketHooks
 import dev.ozvia.app.engine.SplitPosition
+import dev.ozvia.app.engine.Finder
+import dev.ozvia.app.engine.MethodScore
 import dev.ozvia.app.engine.StrategyProbe
 import dev.ozvia.app.engine.Upstreams
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +79,9 @@ import java.net.Socket
 
 private fun update(f: (Settings) -> Settings) = Shield.settings.update(f)
 
+/** Same, for the method: the choice also sticks to the ISP in use. */
+private fun updateMethod(f: (Settings) -> Settings) = Shield.settings.update { Isp.remember(f(it)) }
+
 @Composable
 fun ShieldScreen(initialTab: Int = 0) {
     val c = Ns.c
@@ -85,6 +91,7 @@ fun ShieldScreen(initialTab: Int = 0) {
         Column(Modifier.padding(horizontal = 18.dp)) {
             Spacer(Modifier.height(14.dp))
             Text("Bypass", style = MaterialTheme.typography.headlineMedium, color = c.text)
+            if (s.vpn) Text("Not in use: Home is set to VPN.", style = MaterialTheme.typography.bodyMedium, color = c.warn)
             Spacer(Modifier.height(14.dp))
             Segmented(listOf("Method", "DNS", "Blocking"), tab, { tab = it })
         }
@@ -102,6 +109,7 @@ fun ShieldScreen(initialTab: Int = 0) {
 @Composable
 private fun StrategyTab(s: Settings) {
     val c = Ns.c
+    IspCard(s)
     SectionLabel("Presets")
     // Bleed the carousel to the screen edges so cards scroll off-screen instead of being cut at the page margin.
     Row(
@@ -117,13 +125,14 @@ private fun StrategyTab(s: Settings) {
     ) {
         presets.forEach { p ->
             val sel = s.presetId == p.id
-            NsCard(Modifier.width(150.dp), highlight = sel, onClick = { update { it.copy(presetId = p.id, desync = p.desync) } }) {
+            NsCard(Modifier.width(150.dp), highlight = sel, onClick = { updateMethod { it.copy(presetId = p.id, desync = p.desync) } }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(p.name, style = MaterialTheme.typography.titleMedium, color = c.text, modifier = Modifier.weight(1f))
                     if (sel) Icon(NsIcons.Check, null, tint = c.accent, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(p.blurb, style = MaterialTheme.typography.bodySmall, color = c.muted, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                val lines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) 3 else 2
+                Text(p.blurb, style = MaterialTheme.typography.bodySmall, color = c.muted, minLines = lines, maxLines = lines, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -132,7 +141,7 @@ private fun StrategyTab(s: Settings) {
 
     SectionLabel("Network")
     NsCard(Modifier.fillMaxWidth()) {
-        ToggleRow("Block QUIC", "Forces TCP, where reshaping works", s.blockQuic, NsIcons.Bolt) { v -> update { it.copy(blockQuic = v) } }
+        ToggleRow("Block QUIC", "Forces TCP, where reshaping works", s.blockQuic, NsIcons.Bolt) { v -> updateMethod { it.copy(blockQuic = v) } }
         ToggleRow("Prefer IPv4", "Fixes networks with broken IPv6", s.preferIpv4, NsIcons.Globe) { v -> update { it.copy(preferIpv4 = v) } }
     }
 
@@ -157,7 +166,7 @@ private fun AdvancedMethod(s: Settings) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DesyncMethod.entries.forEach { m ->
             ChoiceCard(m.label, m.summary, s.desync.method == m, badge = if (m == DesyncMethod.TLS_RECORD_SPLIT) "BEST" else null) {
-                update { it.copy(presetId = "custom", desync = it.desync.copy(method = m)) }
+                updateMethod { it.copy(presetId = "custom", desync = it.desync.copy(method = m)) }
             }
         }
     }
@@ -165,7 +174,7 @@ private fun AdvancedMethod(s: Settings) {
     SectionLabel("Fine tuning")
     NsCard(Modifier.fillMaxWidth()) {
         val d = s.desync
-        fun set(f: (DesyncConfig) -> DesyncConfig) = update { it.copy(presetId = "custom", desync = f(it.desync)) }
+        fun set(f: (DesyncConfig) -> DesyncConfig) = updateMethod { it.copy(presetId = "custom", desync = f(it.desync)) }
         Text("Cut point", style = MaterialTheme.typography.titleMedium, color = c.text)
         Spacer(Modifier.height(8.dp))
         Segmented(listOf("Middle", "Start", "Fixed"), d.position.ordinal, { i -> set { it.copy(position = SplitPosition.entries[i]) } })
@@ -214,8 +223,6 @@ private object AppHooks : SocketHooks {
     } catch (_: Exception) { false }
 }
 
-private data class MethodScore(val method: DesyncMethod, val ok: Int, val total: Int, val avgMs: Long, val details: List<StrategyProbe.Result>)
-
 @Composable
 private fun StrategyFinder(s: Settings) {
     val c = Ns.c
@@ -234,7 +241,7 @@ private fun StrategyFinder(s: Settings) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Find what works here", style = MaterialTheme.typography.titleMedium, color = c.text)
-                Text("Tests every method on your sites.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text("Tries every method five times on your sites. Can take a minute.", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -249,7 +256,11 @@ private fun StrategyFinder(s: Settings) {
             Spacer(Modifier.height(6.dp))
             Text(phase, style = MaterialTheme.typography.bodySmall, color = c.muted)
         } else {
-            PrimaryButton(if (results.isEmpty()) "Run" else "Run again", NsIcons.Play, Modifier.fillMaxWidth()) {
+            val tunnel by Shield.state.collectAsState()
+            // Through a VPN every method would look fine, because the ISP can't see any of it.
+            val blind = s.vpn && tunnel.status == dev.ozvia.app.data.Status.ON
+            if (blind) { Text("Turn the VPN off to test your ISP.", style = MaterialTheme.typography.bodySmall, color = c.warn); Spacer(Modifier.height(8.dp)) }
+            PrimaryButton(if (results.isEmpty()) "Run" else "Run again", NsIcons.Play, Modifier.fillMaxWidth(), enabled = !blind) {
                 val hosts = sites.lines().mapNotNull { DomainSet.normalize(it.removePrefix("https://").removePrefix("http://").substringBefore('/')) }.distinct().take(8)
                 if (hosts.isEmpty()) return@PrimaryButton
                 update { it.copy(probeSites = hosts.joinToString("\n")) }
@@ -268,28 +279,22 @@ private fun StrategyFinder(s: Settings) {
                         phase = "${m.label} · ${i + 1}/${methods.size}"
                         progress = i / methods.size.toFloat()
                         val res = withContext(Dispatchers.IO) {
-                            coroutineScope { hosts.map { h -> async { probe.probe(h, base.copy(method = m)) } }.awaitAll() }
+                            coroutineScope { hosts.map { h -> async { Finder.site(h) { probe.probe(h, base.copy(method = m), 5000) } } }.awaitAll() }
                         }
-                        val ok = res.filter { it.ok }
-                        results.add(MethodScore(m, ok.size, res.size, if (ok.isEmpty()) 0 else ok.map { it.millis }.average().toLong(), res))
+                        results.add(MethodScore(m, res))
                     }
                     upstream?.reset()
                     progress = 1f
                     running = false
-                    val best = bestOf(results)
+                    val best = Finder.best(results, Shield.settings.value.desync.method)
                     Shield.log(0, "Strategy finder: " + results.joinToString { "${it.method.label} ${it.ok}/${it.total}" } + (best?.let { " · best ${it.method.label}" } ?: ""))
                 }
             }
         }
         if (results.isNotEmpty() && !running) {
             Spacer(Modifier.height(14.dp))
-            val baseline = results.firstOrNull { it.method == DesyncMethod.NONE }
-            val best = bestOf(results)
-            val verdict = when {
-                baseline != null && baseline.ok == baseline.total -> "Nothing blocked here. Light is enough."
-                best == null || best.ok == 0 -> "Nothing got through. Likely an IP block, which this can't bypass."
-                else -> "${best.method.label}: ${best.ok}/${best.total} sites."
-            }
+            val best = Finder.best(results, s.desync.method)
+            val verdict = Finder.verdict(results, s.desync.method)
             Text(verdict, style = MaterialTheme.typography.bodyMedium, color = c.text)
             Spacer(Modifier.height(10.dp))
             results.forEach { r ->
@@ -301,29 +306,26 @@ private fun StrategyFinder(s: Settings) {
                         Text(r.method.label, style = MaterialTheme.typography.bodyMedium, color = c.text, modifier = Modifier.weight(1f))
                         Text("${r.ok}/${r.total}", style = MaterialTheme.typography.labelLarge, color = col)
                         Spacer(Modifier.width(10.dp))
-                        Text(if (r.ok > 0) "${r.avgMs} ms" else "—", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.widthIn(min = 52.dp))
+                        Text(if (r.anyPassed) "${r.avgMs} ms" else "—", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.widthIn(min = 52.dp))
                     }
                     AnimatedVisibility(expanded == r.method) {
                         Column(Modifier.padding(start = 20.dp, top = 6.dp)) {
-                            r.details.forEach { d ->
-                                Text("${if (d.ok) "✓" else "✗"} ${d.host} — ${d.detail}", style = MaterialTheme.typography.bodySmall, color = if (d.ok) c.muted else c.bad)
+                            r.sites.forEach { d ->
+                                Text("${if (d.reliable) "✓" else "✗"} ${d.host}: ${d.passed} of ${d.tries} tries${d.failure?.let { ". $it" }.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = if (d.reliable) c.muted else c.bad)
                             }
                         }
                     }
                 }
             }
-            if (best != null && best.ok > 0 && best.method != DesyncMethod.NONE && s.desync.method != best.method) {
+            if (best != null && best.method != DesyncMethod.NONE && s.desync.method != best.method) {
                 Spacer(Modifier.height(10.dp))
                 PrimaryButton("Use ${best.method.label}", NsIcons.Check, Modifier.fillMaxWidth()) {
-                    update { it.copy(presetId = "custom", desync = it.desync.copy(method = best.method)) }
+                    updateMethod { it.copy(presetId = "custom", desync = it.desync.copy(method = best.method)) }
                 }
             }
         }
     }
 }
-
-private fun bestOf(results: List<MethodScore>): MethodScore? =
-    results.filter { it.method != DesyncMethod.NONE }.sortedWith(compareByDescending<MethodScore> { it.ok }.thenBy { if (it.avgMs == 0L) Long.MAX_VALUE else it.avgMs }).firstOrNull()
 
 @Composable
 fun fieldColors() = OutlinedTextFieldDefaults.colors(

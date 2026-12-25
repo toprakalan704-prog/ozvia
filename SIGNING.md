@@ -49,4 +49,4 @@ GitHub builds the APK, runs the unit tests, signs it, and publishes a release wi
 
 ## 4. Update the website
 
-Paste the version, APK link, size and certificate fingerprint into `RELEASE` at the bottom of the site's `index.html`, then redeploy on Vercel. The download button switches from "coming soon" to the real link.
+The website reads the latest APK from `https://github.com/toprakalan704-prog/ozvia-releases`. After a public release is published there, redeploy the site if the fallback values in `site/app.js` should match. Keep `OZVIA_RELEASES_TOKEN` in this repo's Actions secrets so `release.yml` can publish the APK to that public repo.

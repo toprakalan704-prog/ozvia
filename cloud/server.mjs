@@ -1,5 +1,5 @@
-// Ozvia Cloud: a small sync server you run on your own PC. No dependencies, Node 22+.
-// It stores app settings only. It never carries or sees anyone's internet traffic.
+// Home Cloud: a small sync server you run on your own PC, for Ozvia and Cutvia. No dependencies, Node 22+.
+// It stores Ozvia settings and Cutvia project files (edits, not media). It never carries anyone's internet traffic.
 import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
@@ -8,6 +8,14 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const MAX_BODY = 128 * 1024;
+// One saved copy per app and person. back() is where a finished browser sign-in returns to.
+const APPS = {
+  ozvia: { title: "Ozvia", maxSync: MAX_BODY, back: () => "ozvia://login" },
+  "cutvia-mobile": { title: "Cutvia", maxSync: 4 * 1024 * 1024, back: () => "cutvia://login" },
+  // A desktop app listens on its own PC during sign-in. Only these ports are ever used.
+  "cutvia-studio": { title: "Cutvia", maxSync: 4 * 1024 * 1024, ports: ["53682", "53683", "53684"], back: (port) => `http://127.0.0.1:${port}/callback` },
+};
+const appOf = (name) => { const id = name ?? "ozvia"; if (!Object.hasOwn(APPS, id)) throw new HttpError(400, "Unknown app"); return id; };
 const TOKEN_DAYS = 30;
 const CODE_MINUTES = 10;
 // Only personal Microsoft accounts: in work/school tenants an admin can put any address in "email".
@@ -34,7 +42,7 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
   fs.mkdirSync(dir, { recursive: true });
   const codes = new Map(), logins = new Map(), hits = new Map(), keys = new Map();
   const mac = (s) => crypto.createHmac("sha256", cfg.secret).update(s).digest("base64url");
-  const fileOf = (email) => path.join(dir, sha(email) + ".json");
+  const fileOf = (email, app) => path.join(dir, sha(email) + (app === "ozvia" ? "" : "." + app) + ".json");
 
   function limit(key, max, ms) {
     const t = now();
@@ -78,20 +86,22 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
   function startLogin(name, query) {
     if (!ready(name)) throw new HttpError(404, "This sign-in is not set up");
     const challenge = query.get("challenge") ?? "";
-    if (!CODE_RE.test(challenge)) throw new HttpError(400, "Open this from the Ozvia app");
+    if (!CODE_RE.test(challenge)) throw new HttpError(400, "Open this from the app");
+    const app = appOf(query.get("app") ?? undefined), port = query.get("port") ?? undefined;
+    if (APPS[app].ports ? !APPS[app].ports.includes(port) : port !== undefined) throw new HttpError(400, "Open this from the app");
     const nonce = crypto.randomBytes(16).toString("base64url");
-    const body = Buffer.from(JSON.stringify({ name, challenge, nonce, exp: now() + CODE_MINUTES * 60_000 })).toString("base64url");
+    const body = Buffer.from(JSON.stringify({ name, app, port, challenge, nonce, exp: now() + CODE_MINUTES * 60_000 })).toString("base64url");
     const q = new URLSearchParams({ client_id: cfg[name].clientId, redirect_uri: callbackUrl(name), response_type: "code", scope: "openid email", state: body + "." + mac("state:" + body), nonce, prompt: "select_account" });
     return { redirect: `${PROVIDERS[name].authorize}?${q}` };
   }
 
   async function finishLogin(name, query) {
-    const back = (q) => ({ redirect: "ozvia://login?" + new URLSearchParams(q) });
     if (!ready(name)) throw new HttpError(404, "This sign-in is not set up");
     const [body, sig] = (query.get("state") ?? "").split(".");
-    if (!body || !sig || !same(sig, mac("state:" + body))) throw new HttpError(400, "Start again from the Ozvia app");
+    if (!body || !sig || !same(sig, mac("state:" + body))) throw new HttpError(400, "Start again from the app");
     const st = JSON.parse(Buffer.from(body, "base64url"));
-    if (st.name !== name || st.exp < now()) throw new HttpError(400, "This took too long. Start again from the Ozvia app");
+    if (st.name !== name || st.exp < now()) throw new HttpError(400, "This took too long. Start again from the app");
+    const back = (q) => ({ redirect: APPS[appOf(st.app)].back(st.port) + "?" + new URLSearchParams(q) });
     if (!query.get("code")) return back({ error: "Sign-in was cancelled" });
     try {
       const t = await exchange(PROVIDERS[name].token, { client_id: cfg[name].clientId, client_secret: cfg[name].clientSecret, code: query.get("code"), redirect_uri: callbackUrl(name), grant_type: "authorization_code" });
@@ -123,7 +133,7 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
   }
 
   const routes = {
-    "GET /health": () => ({ ok: true, name: cfg.name || os.hostname(), signIn: [...["google", "microsoft"].filter(ready), ...(cfg.email?.resendKey ? ["email"] : [])] }),
+    "GET /health": () => ({ ok: true, name: cfg.name || os.hostname(), apps: Object.keys(APPS), signIn: [...["google", "microsoft"].filter(ready), ...(cfg.email?.resendKey ? ["email"] : [])] }),
 
     "GET /auth/google/start": (_, __, q) => startLogin("google", q),
     "GET /auth/google/callback": (_, __, q) => finishLogin("google", q),
@@ -140,12 +150,12 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
 
     "POST /auth/email/start": async (_, b) => {
       if (!cfg.email?.resendKey) throw new HttpError(404, "This sign-in is not set up");
-      const email = cleanEmail(b.email);
+      const email = cleanEmail(b.email), app = appOf(b.app);
       limit("mail:" + email, 3, 15 * 60_000);
       if (invited.has(email)) {
         const code = String(crypto.randomInt(1e6)).padStart(6, "0");
         codes.set(email, { hash: mac("code:" + email + code), until: now() + CODE_MINUTES * 60_000, tries: 0 });
-        sendMail(cfg, email, code).catch((e) => console.error("Email failed:", e.message));
+        sendMail(cfg, email, code, APPS[app].title).catch((e) => console.error("Email failed:", e.message));
       }
       return { ok: true }; // Same answer either way, so nobody can find out who is invited.
     },
@@ -159,14 +169,14 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
       return issue(email);
     },
 
-    "GET /sync": (req) => {
-      const f = fileOf(user(req));
+    "GET /sync": (req, _, q) => {
+      const f = fileOf(user(req), appOf(q.get("app") ?? undefined));
       return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : { version: 0, data: null };
     },
 
     // The phone writes to every PC that is on, and reads the highest version. An old copy can never win.
-    "PUT /sync": (req, b) => {
-      const f = fileOf(user(req));
+    "PUT /sync": (req, b, q) => {
+      const f = fileOf(user(req), appOf(q.get("app") ?? undefined));
       if (!Number.isSafeInteger(b.version) || b.version < 1 || b.data === undefined) throw new HttpError(400, "Bad data");
       const old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")).version : 0;
       if (b.version <= old) throw new HttpError(409, "A newer copy is already saved");
@@ -175,12 +185,12 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
       return { version: b.version };
     },
 
-    "DELETE /sync": (req) => { fs.rmSync(fileOf(user(req)), { force: true }); return { ok: true }; },
+    "DELETE /sync": (req, _, q) => { fs.rmSync(fileOf(user(req), appOf(q.get("app") ?? undefined)), { force: true }); return { ok: true }; },
   };
 
   return http.createServer(async (req, res) => {
     const reply = (status, body) => {
-      res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+      res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...(req.complete ? {} : { connection: "close" }) });
       res.end(JSON.stringify(body));
     };
     try {
@@ -192,8 +202,10 @@ export function createServer(cfg, { fetchJson = defaultFetch, exchange = exchang
       if (!route) throw new HttpError(404, "Not found");
       let body = {};
       if (req.method === "POST" || req.method === "PUT") {
-        const chunks = []; let size = 0;
-        for await (const c of req) { if ((size += c.length) > MAX_BODY) throw new HttpError(413, "Too big"); chunks.push(c); }
+        const chunks = []; let size = 0, max = MAX_BODY;
+        // Bigger bodies only for signed-in people, checked before anything is read.
+        if (urlPath === "/sync") { user(req); max = APPS[appOf(new URLSearchParams(search).get("app") ?? undefined)].maxSync; }
+        for await (const c of req) { if ((size += c.length) > max) throw new HttpError(413, "Too big"); chunks.push(c); }
         try { body = JSON.parse(Buffer.concat(chunks)); } catch { throw new HttpError(400, "Bad JSON"); }
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "Bad JSON");
       }
@@ -219,11 +231,11 @@ async function exchangeCode(url, form) {
   return r.json();
 }
 
-async function resendMail(cfg, to, code) {
+async function resendMail(cfg, to, code, title) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", signal: AbortSignal.timeout(8000),
     headers: { authorization: `Bearer ${cfg.email.resendKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: cfg.email.from, to, subject: `${code} is your Ozvia code`, text: `Your Ozvia code is ${code}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn't ask for it, ignore this email.` }),
+    body: JSON.stringify({ from: cfg.email.from, to, subject: `${code} is your ${title} code`, text: `Your ${title} code is ${code}. It works for ${CODE_MINUTES} minutes.\n\nIf you didn't ask for it, ignore this email.` }),
   });
   if (!r.ok) throw new Error("Resend answered " + r.status);
 }
@@ -235,7 +247,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       port: 8787, behindTunnel: true, secret: crypto.randomBytes(32).toString("hex"),
       publicUrl: "https://your-tunnel-address", invited: ["you@example.com"],
       google: { clientId: "", clientSecret: "" }, microsoft: { clientId: "", clientSecret: "" },
-      email: { resendKey: "", from: "Ozvia <login@yourdomain.com>" },
+      email: { resendKey: "", from: "Home Cloud <login@yourdomain.com>" },
     }, null, 2), { mode: 0o600 });
     console.log("Made config.json. Fill it in, then start me again. Use the same file on your second PC.");
   } else {
@@ -246,8 +258,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     cfg.dataDir ??= path.join(path.dirname(file), "data");
     // Local only on purpose: the tunnel is the way in, so no router port has to be opened.
     createServer(cfg).on("error", (e) => {
-      if (e.code === "EADDRINUSE") stop("Ozvia Cloud is already running in another window.");
+      if (e.code === "EADDRINUSE") stop("Home Cloud is already running in another window.");
       throw e;
-    }).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`Ozvia Cloud is on: ${cfg.name || os.hostname()} at http://127.0.0.1:${cfg.port ?? 8787}`));
+    }).listen(cfg.port ?? 8787, "127.0.0.1", () => console.log(`Home Cloud is on: ${cfg.name || os.hostname()} at http://127.0.0.1:${cfg.port ?? 8787}`));
   }
 }

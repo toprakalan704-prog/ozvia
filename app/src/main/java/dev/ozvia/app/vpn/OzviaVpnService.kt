@@ -25,6 +25,7 @@ import dev.ozvia.app.data.AppMode
 import dev.ozvia.app.data.Settings
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
+import dev.ozvia.app.data.VpnConfig
 import dev.ozvia.app.data.formatSpeed
 import dev.ozvia.app.engine.DefaultBlocklist
 import dev.ozvia.app.engine.DnsService
@@ -45,11 +46,14 @@ import dev.ozvia.app.engine.TunSink
 import dev.ozvia.app.engine.UdpDatagram
 import dev.ozvia.app.engine.UdpRelay
 import dev.ozvia.app.engine.Upstreams
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -103,6 +107,8 @@ class OzviaVpnService : VpnService() {
     private var lastNetwork: Network? = null
     private var tick = 0
     @Volatile private var badPackets = 0
+    /** WireGuard's handle while VPN mode runs, else -1. Main thread only. */
+    private var wireGuard = -1
 
     private val hooks = object : SocketHooks {
         override fun newTcp(): Socket {
@@ -161,6 +167,11 @@ class OzviaVpnService : VpnService() {
         Shield.resetSession()
         Shield.setState(Status.CONNECTING)
         val settings = Shield.settings.value
+        if (settings.appMode == AppMode.ONLY && settings.apps.isEmpty()) {
+            fail("Pick at least one app on the Apps tab first.")
+            return
+        }
+        if (settings.vpn) { startVpn(settings); return }
         try {
             applySettings(settings, initial = true)
             dnsPool = ThreadPoolExecutor(2, 16, 30, TimeUnit.SECONDS, LinkedBlockingQueue(512), ThreadPoolExecutor.DiscardOldestPolicy())
@@ -186,6 +197,47 @@ class OzviaVpnService : VpnService() {
         Shield.log(0, "Shield on · ${settings.desync.method.label} · ${dnsLabel(settings)}")
         mainHandler.post(sampler)
         refreshTile()
+    }
+
+    /** VPN mode: all the work is done by WireGuard, so the reshaping engine and its DNS stay off. */
+    private fun startVpn(settings: Settings) {
+        val info = VpnConfig.info.value
+        val config = VpnConfig.load()
+        if (config == null || info == null) { fail("Add your WireGuard file on the VPN tab first."); return }
+        val sc = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        scope = sc
+        sc.launch {
+            try {
+                var missing: String? = null
+                for (attempt in 1..10) {
+                    missing = withContext(Dispatchers.IO) { WireGuard.unresolved(config) }
+                    if (missing == null) break
+                    delay(1000)
+                }
+                if (missing != null) throw IOException("Could not find the server $missing. Check your connection.")
+                val builder = Builder().setConfigureIntent(PendingIntent.getActivity(this@OzviaVpnService, 0, Intent(this@OzviaVpnService, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                wireGuard = WireGuard.start(this@OzviaVpnService, builder, config, settings)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                fail(t.message ?: "Could not start the VPN (${t.javaClass.simpleName}).")
+                return@launch
+            }
+            appliedSignature = settings.tunnelSignature()
+            Shield.setState(Status.ON)
+            Shield.log(0, "VPN on · ${info.name}")
+            mainHandler.post(sampler)
+            refreshTile()
+            launch { Shield.settings.state.collect { if (it.tunnelSignature() != appliedSignature) restart() } }
+            launch { VpnConfig.info.collect { if (it != null && it != info) restart() } }
+        }
+    }
+
+    /** Used when switching between Bypass and VPN, or when the VPN's own setup changes. */
+    private fun restart() = mainHandler.post {
+        if (!running) return@post
+        teardown()
+        startTunnel()
     }
 
     private fun dnsLabel(s: Settings) = if (s.resolver.providerId == "custom") "Custom DNS" else
@@ -306,6 +358,7 @@ class OzviaVpnService : VpnService() {
             appliedFilters = filterKey
             if (!initial) Shield.log(0, "Filters updated · ${set.size} domains")
         }
+        if (!initial && running && s.vpn) { restart(); return }
         if (!initial && running && s.tunnelSignature() != appliedSignature) {
             mainHandler.post {
                 if (!running) return@post
@@ -338,6 +391,11 @@ class OzviaVpnService : VpnService() {
         override fun run() {
             if (!running) return
             try {
+                if (wireGuard >= 0) WireGuard.traffic(wireGuard).let {
+                    Shield.stats.bytesDown.set(it.received); Shield.stats.bytesUp.set(it.sent)
+                    if (Shield.handshake.value == 0L && it.handshake > 0) Shield.log(0, "VPN server answered")
+                    Shield.handshake.value = it.handshake
+                }
                 Shield.sample()
                 if (++tick % 2 == 0 && Shield.settings.value.notificationSpeed) {
                     getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification())
@@ -376,6 +434,7 @@ class OzviaVpnService : VpnService() {
         running = false
         mainHandler.removeCallbacks(sampler)
         scope?.cancel(); scope = null
+        if (wireGuard >= 0) { runCatching { WireGuard.stop(wireGuard) }; wireGuard = -1 }
         netCallback?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
         netCallback = null; lastNetwork = null
         tcp?.shutdown(); tcp = null
@@ -421,14 +480,15 @@ class OzviaVpnService : VpnService() {
         val live = Shield.live.value
         val s = Shield.settings.value
         val status = Shield.state.value.status
-        val title = if (status == Status.ON) "Ozvia is on" else "Starting…"
+        val title = if (status != Status.ON) "Starting…" else if (s.vpn) "Ozvia VPN is on" else "Ozvia is on"
         val text = if (status == Status.ON && s.notificationSpeed) "↓ ${formatSpeed(live.downBps)}   ↑ ${formatSpeed(live.upBps)}"
+        else if (s.vpn) VpnConfig.info.value?.name ?: "Your own server"
         else "${s.desync.method.short} · ${dnsLabel(s)}"
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ozvia)
             .setContentTitle(title)
             .setContentText(text)
-            .setColor(0xFF3DDC97.toInt())
+            .setColor(0xFF2FD08C.toInt())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

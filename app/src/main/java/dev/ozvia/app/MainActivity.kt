@@ -73,6 +73,7 @@ import dev.ozvia.app.ui.PrimaryButton
 import dev.ozvia.app.ui.SettingsScreen
 import dev.ozvia.app.ui.OzviaMark
 import dev.ozvia.app.ui.ShieldScreen
+import dev.ozvia.app.ui.VpnScreen
 import dev.ozvia.app.ui.Wordmark
 import dev.ozvia.app.vpn.OzviaVpnService
 
@@ -163,7 +164,7 @@ class MainActivity : ComponentActivity() {
 private data class Tab(val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("Home", NsIcons.Home), Tab("Bypass", NsIcons.Shield), Tab("Apps", NsIcons.Apps), Tab("Settings", NsIcons.Tune),
+    Tab("Home", NsIcons.Home), Tab("Bypass", NsIcons.Shield), Tab("VPN", NsIcons.Key), Tab("Apps", NsIcons.Apps), Tab("Settings", NsIcons.Tune),
 )
 
 @Composable
@@ -181,9 +182,10 @@ internal fun AppShell(onToggle: () -> Unit, initialTab: Int = 0, openLogs: Boole
                 when (t) {
                     -2 -> CloudScreen(onBack = { Cloud.open.value = false })
                     -1 -> LogsScreen(onBack = { logsOpen = false })
-                    0 -> HomeScreen(onToggle, onOpenBypass = { tab = 1 }, onOpenLogs = { logsOpen = true })
+                    0 -> HomeScreen(onToggle, onOpenBypass = { tab = 1 }, onOpenLogs = { logsOpen = true }, onOpenVpn = { tab = 2 })
                     1 -> ShieldScreen()
-                    2 -> AppsScreen()
+                    2 -> VpnScreen()
+                    3 -> AppsScreen()
                     else -> SettingsScreen(onOpenLogs = { logsOpen = true }, onOpenCloud = { Cloud.open.value = true })
                 }
             }
@@ -199,7 +201,7 @@ internal fun AppShell(onToggle: () -> Unit, initialTab: Int = 0, openLogs: Boole
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        Modifier.clip(RoundedCornerShape(50)).background(if (sel) c.accent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 20.dp, vertical = 5.dp),
+                        Modifier.clip(RoundedCornerShape(50)).background(if (sel) c.accent.copy(alpha = 0.14f) else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 18.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center,
                     ) { Icon(t.icon, t.label, tint = if (sel) c.accent else c.muted, modifier = Modifier.size(22.dp)) }
                     Spacer(Modifier.height(3.dp))
@@ -227,8 +229,8 @@ internal fun Welcome(onDone: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             WelcomePoint(NsIcons.Split, "Gets past filters", "Reshapes traffic so filters can't see which site you open.")
             WelcomePoint(NsIcons.Lock, "Private DNS", "Lookups are encrypted. You can also block ads and trackers.")
-            WelcomePoint(NsIcons.ShieldCheck, "Stays on your phone", "Android calls it a VPN, but nothing goes to our servers.")
-            WelcomePoint(NsIcons.Heart, "Free for good", "No ads, no subscriptions, no account needed.")
+            WelcomePoint(NsIcons.ShieldCheck, "No middleman", "Bypass runs on your phone. VPN mode uses a server you choose.")
+            WelcomePoint(NsIcons.Heart, "Free for good", "No ads, no subscriptions. An account is optional.")
         }
         Spacer(Modifier.height(34.dp))
         PrimaryButton("Get started", null, Modifier.fillMaxWidth(), onClick = onDone)

@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.ozvia.app.data.Cloud
 import dev.ozvia.app.data.CloudState
+import dev.ozvia.app.data.Isp
 import dev.ozvia.app.data.LiveStats
 import dev.ozvia.app.data.Shield
 import dev.ozvia.app.data.Status
@@ -47,9 +48,26 @@ class ScreensRenderTest {
         Shield.clearLogs()
         Shield.setState(Status.OFF)
         Shield.setLive(LiveStats())
+        Shield.handshake.value = 0
         Cloud.open.value = false
         Cloud.setState(CloudState())
+        dev.ozvia.app.data.VpnConfig.key = { javax.crypto.spec.SecretKeySpec(ByteArray(32) { 7 }, "AES") }
+        dev.ozvia.app.data.VpnConfig.init(RuntimeEnvironment.getApplication(), again = true)
+        dev.ozvia.app.data.VpnConfig.remove()
+        Isp.onNetwork(Isp.Link.WIFI, "")
     }
+
+    /** On for a while already, so the timer matches the data shown. */
+    private fun on() {
+        Shield.setState(Status.ON)
+        Shield::class.java.getDeclaredField("_state").apply { isAccessible = true }.let {
+            @Suppress("UNCHECKED_CAST")
+            (it.get(Shield) as kotlinx.coroutines.flow.MutableStateFlow<dev.ozvia.app.data.TunnelState>).value =
+                dev.ozvia.app.data.TunnelState(Status.ON, System.currentTimeMillis() - 4_360_000)
+        }
+    }
+
+    private fun vpn() { check(dev.ozvia.app.data.VpnConfig.import(sampleVpn(), "Home PC.conf") == null); Shield.settings.update { it.copy(vpn = true) } }
 
     private fun busyLive(): LiveStats {
         val down = List(LiveStats.HISTORY) { i -> (900_000 + 650_000 * sin(i / 5.0) + (i % 7) * 90_000).toLong().coerceAtLeast(40_000) }
@@ -90,10 +108,35 @@ class ScreensRenderTest {
     @Test fun homeOff() = render("03-home-off") { AppShell({}) }
 
     @Test fun homeOn() {
-        Shield.setState(Status.ON)
+        Isp.chooseWifi("TurkNet"); on()
         Shield.setLive(busyLive())
         render("04-home-on") { AppShell({}) }
     }
+
+    /** A Galaxy S25 FE with larger text. */
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.3f) fun homeOnBigText() {
+        on(); Shield.setLive(busyLive())
+        render("20-home-big-text") { AppShell({}) }
+    }
+
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.6f) fun homeOnBiggestText() {
+        on(); Shield.setLive(busyLive())
+        render("21-home-biggest-text") { AppShell({}) }
+    }
+
+    @Test @Config(sdk = [37], qualifiers = "w384dp-h832dp-xxhdpi", fontScale = 1.3f) fun shieldBigText() =
+        render("22-bypass-big-text") { AppShell({}, initialTab = 1) }
+
+    @Test fun homeVpn() {
+        vpn(); on(); Shield.setLive(busyLive()); Shield.handshake.value = System.currentTimeMillis() - 42_000
+        render("16-home-vpn") { AppShell({}) }
+    }
+
+    @Test fun homeVpnWaiting() { vpn(); Shield.setState(Status.ON); Shield.handshake.value = 0; render("17-home-vpn-waiting", ThemeMode.LIGHT) { AppShell({}) } }
+
+    @Test fun vpnEmpty() = render("18-vpn-empty") { AppShell({}, initialTab = 2) }
+
+    @Test fun vpnAdded() { vpn(); render("19-vpn-added", ThemeMode.LIGHT) { AppShell({}, initialTab = 2) } }
 
     @Test fun homeOnLight() {
         Shield.setState(Status.ON)
@@ -101,7 +144,7 @@ class ScreensRenderTest {
         render("05-home-on-light", ThemeMode.LIGHT) { AppShell({}) }
     }
 
-    @Test fun shieldStrategy() = render("06-shield-strategy") { AppShell({}, initialTab = 1) }
+    @Test fun shieldStrategy() = run { Isp.onNetwork(Isp.Link.WIFI, "Turkcell"); Isp.chooseWifi("TurkNet"); render("06-shield-strategy") { AppShell({}, initialTab = 1) } }
 
     @Test fun shieldDns() = render("07-shield-dns") { Box(Modifier.statusBarsPadding()) { ShieldScreen(initialTab = 1) } }
 
@@ -110,7 +153,7 @@ class ScreensRenderTest {
         render("12-home-error") { AppShell({}) }
     }
 
-    @Test fun apps() = render("08-apps") { AppShell({}, initialTab = 2) }
+    @Test fun apps() = render("08-apps") { AppShell({}, initialTab = 3) }
 
     @Test fun logs() {
         Shield.log(0, "Shield on · Record + Split · Cloudflare DoH")
@@ -118,23 +161,23 @@ class ScreensRenderTest {
         Shield.log(1, "VPN permission declined")
         Shield.log(0, "Network changed, DNS connections refreshed")
         Shield.log(2, "DNS lookup failed: Timed out")
-        render("09-logs") { AppShell({}, initialTab = 3, openLogs = true) }
+        render("09-logs") { AppShell({}, initialTab = 4, openLogs = true) }
     }
 
-    @Test fun settings() = render("10-settings") { AppShell({}, initialTab = 3) }
+    @Test fun settings() = render("10-settings") { AppShell({}, initialTab = 4) }
 
-    @Test fun settingsLight() = render("11-settings-light", ThemeMode.LIGHT) { AppShell({}, initialTab = 3) }
+    @Test fun settingsLight() = render("11-settings-light", ThemeMode.LIGHT) { AppShell({}, initialTab = 4) }
 
     private fun cloud(name: String, state: CloudState, theme: ThemeMode = ThemeMode.DARK) {
         Cloud.setState(state); Cloud.open.value = true
-        render(name, theme) { AppShell({}, initialTab = 3) }
+        render(name, theme) { AppShell({}, initialTab = 4) }
     }
 
     private val pcs = listOf("https://pc.example.com", "https://laptop.example.com")
 
     @Test fun cloudEmpty() = cloud("13-cloud-empty", CloudState())
 
-    @Test fun cloudSignIn() = cloud("14-cloud-sign-in", CloudState(pcs, mapOf(pcs[0] to "ggeez", pcs[1] to "saygax67"), setOf("google", "microsoft", "email"), message = "2 of 2 servers online"))
+    @Test fun cloudSignIn() = cloud("14-cloud-sign-in", CloudState(pcs, mapOf(pcs[0] to "Main PC", pcs[1] to "Laptop"), setOf("google", "microsoft", "email"), message = "2 of 2 servers online"))
 
     @Test fun cloudSignedIn() = cloud("15-cloud-signed-in", CloudState(pcs, email = "me@example.com", message = "Saved to 2 of 2 servers"), ThemeMode.LIGHT)
 

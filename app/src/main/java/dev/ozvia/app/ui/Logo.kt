@@ -89,7 +89,7 @@ fun DrawScope.drawMark(split: Float, check: Float, glow: Float, wall: Color, pat
 @Composable
 fun Wordmark(fontSize: Int = 26, modifier: Modifier = Modifier) {
     val c = Ns.c
-    Text("ozvia", color = c.text, fontWeight = FontWeight.Bold, fontSize = fontSize.sp, letterSpacing = (-0.6).sp, modifier = modifier)
+    Text("ozvia", color = c.text, fontFamily = Heading, fontWeight = FontWeight.ExtraBold, fontSize = fontSize.sp, letterSpacing = (-0.6).sp, modifier = modifier)
 }
 
 /** Mark + wordmark in a row, for toolbars. */
@@ -130,7 +130,7 @@ fun SplashFrame(split: Float, check: Float, textAlpha: Float, glow: Float) {
             Box(Modifier.alpha(textAlpha)) { Wordmark(40) }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.alpha(textAlpha)) {
-                Text("LOCAL  ·  PRIVATE  ·  FREE", color = c.muted, fontSize = 11.sp, letterSpacing = 2.4.sp, fontWeight = FontWeight.SemiBold)
+                Text("Local  ·  Private  ·  Free", color = c.muted, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
         }
     }

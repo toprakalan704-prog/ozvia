@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -56,8 +57,11 @@
             <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true" />
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="On-device VPN that reshapes outgoing connections locally (DPI bypass) and encrypts DNS. No remote server." />
+                android:value="VPN app. Reshapes outgoing connections on the device (DPI bypass) and encrypts DNS, or connects to the WireGuard server the user added." />
         </service>
+
+        <!-- WireGuard runs inside OzviaVpnService. A second VPN service would confuse Android's always-on setting. -->
+        <service android:name="com.wireguard.android.backend.GoBackend$VpnService" tools:node="remove" />
 
         <service
             android:name=".vpn.OzviaTileService"

@@ -21,6 +21,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HAS_RELEASES_TOKEN: ${{ secrets.OZVIA_RELEASES_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,7 +64,7 @@ jobs:
           echo "sha=$(cut -d' ' -f1 "$OUT.sha256")" >> "$GITHUB_OUTPUT"
           echo "cert=$(grep -m1 'SHA-256 digest' cert.txt | awk -F': ' '{print $2}')" >> "$GITHUB_OUTPUT"
 
-      - name: Publish release (as a draft, so you check it before anyone sees it)
+      - name: Publish a draft on this repo (source may later be private)
         uses: softprops/action-gh-release@v2
         with:
           draft: true
@@ -74,4 +76,23 @@ jobs:
             **Signing certificate SHA-256:** `${{ steps.apk.outputs.cert }}`
 
             Check both before installing. Ozvia is always signed with the same certificate.
+            Public downloads are published on https://github.com/toprakalan704-prog/ozvia-releases
+          generate_release_notes: true
+
+      - name: Publish the public download on ozvia-releases
+        # GitHub doesn't allow secrets in "if", and then refuses the whole file. Hence the variable.
+        if: env.HAS_RELEASES_TOKEN == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: toprakalan704-prog/ozvia-releases
+          token: ${{ secrets.OZVIA_RELEASES_TOKEN }}
+          draft: false
+          files: |
+            ${{ steps.apk.outputs.file }}
+            ${{ steps.apk.outputs.file }}.sha256
+          body: |
+            **SHA-256:** `${{ steps.apk.outputs.sha }}`
+            **Signing certificate SHA-256:** `${{ steps.apk.outputs.cert }}`
+
+            Check both before installing. Android 17 (API 37) only.
           generate_release_notes: true

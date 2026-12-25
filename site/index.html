@@ -1,158 +1,112 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ozvia: get past network filters, on your phone</title>
-<meta name="description" content="Ozvia is a free Android app that gets past network filters entirely on your phone. No servers, no account, no ads, no analytics.">
-<meta name="theme-color" content="#0FA36A">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ozvia: DPI bypass and VPN for Android 17</title>
+<meta name="description" content="Ozvia gets past network filters on your phone itself, or connects to your own WireGuard server. Free, with no ads and no Ozvia servers. Android 17.">
+<meta name="theme-color" content="#05080f">
+<link rel="canonical" href="https://ozvia-vert.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ozvia: DPI bypass and VPN for Android 17">
+<meta property="og:description" content="Get past network filters on your phone itself, or connect to your own server.">
+<meta property="og:image" content="https://ozvia-vert.vercel.app/home-bypass.webp">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<meta property="og:title" content="Ozvia: Local · Private · Free">
-<meta property="og:description" content="Get past network filters on your Android phone. No servers, no account, no ads.">
-<style>
-:root{--bg:#F3F3F5;--card:#fff;--s2:#EBEBEF;--line:#E4E4E8;--tx:#111114;--mu:#5F5F66;--ac:#087F52;--brand:#0FA36A;--soft:rgba(8,127,82,.10)}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#17171A;--s2:#242428;--line:#2A2A2F;--tx:#F2F2F5;--mu:#A2A2AA;--ac:#2FD08C;--soft:rgba(47,208,140,.14)}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Inter,sans-serif}
-a{color:var(--ac)}
-.wrap{max-width:960px;margin:0 auto;padding:0 20px}
-header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
-.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:24px;letter-spacing:-.5px;text-decoration:none;color:var(--tx)}
-.lang{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:20px;padding:8px 14px;font:600 14px inherit;cursor:pointer;min-height:44px}
-.hero{padding:48px 0 32px;display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:center}
-h1{font-size:clamp(34px,6vw,52px);line-height:1.08;letter-spacing:-1.2px;margin:0 0 14px}
-.lead{font-size:18px;color:var(--mu);margin:0 0 24px;max-width:34ch}
-.btns{display:flex;flex-wrap:wrap;gap:12px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border-radius:26px;font-weight:600;text-decoration:none}
-.btn.primary{background:var(--ac);color:#fff}
-@media (prefers-color-scheme:dark){.btn.primary{color:#003822}}
-.btn.ghost{border:1.5px solid var(--line);color:var(--tx)}
-.btn[aria-disabled="true"]{background:var(--s2);color:var(--mu);pointer-events:none}
-.small{font-size:13px;color:var(--mu);margin-top:12px}
-.phone{justify-self:center;width:280px;background:var(--card);border-radius:36px;padding:26px 18px;box-shadow:0 0 0 1px var(--line)}
-.orb{width:150px;height:150px;border-radius:50%;background:var(--soft);display:grid;place-items:center;margin:8px auto 0}
-.orb div{width:124px;height:124px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2px var(--ac);display:grid;place-items:center}
-.ok{text-align:center;color:var(--ac);font-weight:700;font-size:26px;margin:14px 0 2px}
-.sub{text-align:center;color:var(--mu);font-size:14px}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
-.chip{background:var(--s2);border-radius:16px;padding:10px 12px;font-size:12px;color:var(--mu)}.chip b{display:block;color:var(--tx);font-size:15px}
-section{padding:28px 0}
-h2{font-size:28px;letter-spacing:-.6px;margin:0 0 16px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.card{background:var(--card);border-radius:26px;padding:22px}
-.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--mu);font-size:15px}
-.note{background:var(--soft);border-radius:26px;padding:22px}
-.note strong{display:block;margin-bottom:4px}
-ol{padding-left:22px;margin:0}ol li{margin:8px 0}
-code{background:var(--s2);border-radius:8px;padding:2px 6px;font-size:14px;word-break:break-all}
-footer{padding:40px 0 60px;color:var(--mu);font-size:14px;border-top:1px solid var(--line);margin-top:24px}
-</style>
+<link rel="preload" href="/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<div class="wrap">
-<header>
-<a class="logo" href="/" aria-label="Ozvia home">
-<svg width="32" height="32" viewBox="0 0 108 108" aria-hidden="true"><rect x="46" y="8" width="16" height="36" rx="8" fill="currentColor"/><rect x="46" y="64" width="16" height="36" rx="8" fill="currentColor"/><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36" fill="none" stroke="#0FA36A" stroke-width="11" stroke-linecap="round"/></svg>ozvia</a>
-<button class="lang" type="button" id="lang" aria-label="Türkçe'ye geç">TR</button>
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
+<header class="top wrap">
+<a class="brand" href="/"><img src="/icon.svg" width="34" height="34" alt="">ozvia</a>
+<nav aria-label="Main"><a href="#modes" data-t="nav1">Two modes</a><a href="#isp" data-t="nav2">Your ISP</a><a href="#install" data-t="nav3">Install</a></nav>
+<button class="lang" id="lang" type="button" lang="tr" hidden>Türkçe</button>
+<a class="btn" href="#download" data-t="get">Download</a>
 </header>
-
-<main>
-<div class="hero">
+<main id="main">
+<section class="hero wrap">
+<div class="say">
+<h1 data-t="h1">Open the sites your network filters.</h1>
+<p class="lede" data-t="lead">Ozvia has two ways through: a bypass that runs on your phone, and a VPN to a server you own. Try the switch.</p>
+<fieldset class="modes">
+<legend class="skip" data-t="pick">Choose a mode</legend>
+<div class="seg">
+<label><input type="radio" name="mode" id="m-bypass" checked><span>Bypass</span></label>
+<label><input type="radio" name="mode" id="m-vpn"><span>VPN</span></label>
+</div>
+</fieldset>
+<ol class="path bypass-only"><li data-t="p1">Your phone</li><li data-t="p2">Website</li></ol>
+<ol class="path vpn-only"><li data-t="p1">Your phone</li><li data-t="p3">Your server</li><li class="far" data-t="p2">Website</li></ol>
+<p class="lede bypass-only" data-t="by">The start of each connection is reshaped so a filter can’t read which site you’re opening. Nothing goes through a server in between.</p>
+<p class="lede vpn-only" data-t="vp">Your traffic is encrypted up to a WireGuard server you add. Sites see that server’s IP address instead of yours.</p>
+</div>
 <div>
-<h1 data-i="h1">Get past network filters. On your phone.</h1>
-<p class="lead" data-i="lead">Ozvia changes how your connections start so filters can't read which site you're opening. No servers, no account, no ads.</p>
-<div class="btns">
-<a class="btn primary" id="dl" href="#install" aria-disabled="true" data-i="dlSoon">First release coming soon</a>
-<a class="btn ghost" href="#how" data-i="howBtn">How it works</a>
-</div>
-<p class="small" id="dlinfo" data-i="req">Android 17 · Free</p>
-</div>
-<div class="phone" aria-hidden="true">
-<div class="orb"><div><svg width="70" height="70" viewBox="0 0 108 108"><rect x="46" y="8" width="16" height="36" rx="8" fill="currentColor"/><rect x="46" y="64" width="16" height="36" rx="8" fill="currentColor"/><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36" fill="none" stroke="#0FA36A" stroke-width="11" stroke-linecap="round"/></svg></div></div>
-<div class="ok" data-i="prot">Protected</div>
-<div class="sub" data-i="run">Running for 11:08</div>
-<div class="chips"><div class="chip" data-i="chipM">Method<b>Balanced</b></div><div class="chip">DNS<b>Cloudflare</b></div></div>
-</div>
-</div>
-
-<section id="how">
-<h2 data-i="whatH">What it does</h2>
-<div class="grid">
-<div class="card"><h3 data-i="f1h">Finds what works</h3><p data-i="f1p">Tap Run. Ozvia tests each method on the sites you pick and uses the one that works on your network.</p></div>
-<div class="card"><h3 data-i="f2h">Stays on your phone</h3><p data-i="f2p">No server in the middle, so your speed doesn't drop and nobody else sees your traffic.</p></div>
-<div class="card"><h3 data-i="f3h">You choose the apps</h3><p data-i="f3p">Turn it on for some apps only, or leave some out. DNS goes encrypted to the provider you pick: Cloudflare, Quad9, Google, AdGuard, Mullvad or your own.</p></div>
+<img class="phone bypass-only" src="/home-bypass.webp" width="720" height="1561" alt="Ozvia home screen in Bypass mode, switched on" fetchpriority="high">
+<img class="phone vpn-only" src="/home-vpn.webp" width="720" height="1561" alt="Ozvia home screen in VPN mode, connected to a server called Home PC">
 </div>
 </section>
 
-<section>
-<div class="note"><strong data-i="notH">Honest about what it is</strong><span data-i="notP">Ozvia is not a VPN service. It doesn't hide your IP address or make you anonymous. Android shows a key icon because Ozvia uses Android's local VPN feature to handle traffic on the phone itself.</span></div>
-</section>
-
-<section id="install">
-<h2 data-i="instH">Install</h2>
-<div class="grid">
-<div class="card"><h3 data-i="i1h">Easiest: Obtainium</h3><p data-i="i1p">Install Obtainium, tap Add App and paste the Ozvia GitHub link. You'll get updates automatically, straight from the source.</p></div>
-<div class="card"><h3 data-i="i2h">Or the APK directly</h3><p data-i="i2p">Download the APK from this page or GitHub Releases, open it, and allow your browser to install apps when Android asks.</p></div>
+<section class="band light" id="modes">
+<div class="wrap">
+<div class="head"><h2 data-t="cH">Which mode do you need?</h2><p class="lede" data-t="cP">Start with Bypass. It needs nothing else. Use VPN when Bypass isn’t enough and you have a server.</p></div>
+<div class="scroll"><table class="compare">
+<thead><tr><td></td><th scope="col">Bypass</th><th scope="col">VPN</th></tr></thead>
+<tbody>
+<tr><th scope="row" data-t="r1">You need</th><td data-t="r1b">Just the app</td><td data-t="r1v">A WireGuard server, such as your own PC</td></tr>
+<tr><th scope="row" data-t="r2">Filters that read site names</th><td data-t="r2b">Often gets past</td><td data-t="r2v">Gets past, if the server’s network isn’t filtered</td></tr>
+<tr><th scope="row" data-t="r3">Sites blocked by IP address</th><td data-t="r3b">Can’t help</td><td data-t="r3v">Gets past, same condition</td></tr>
+<tr><th scope="row" data-t="r4">Your IP address</th><td data-t="r4b">Stays visible</td><td data-t="r4v">Sites see the server’s</td></tr>
+<tr><th scope="row" data-t="r5">Who can see where you go</th><td data-t="r5b">Your DNS provider, and your ISP by IP address</td><td data-t="r5v">Whoever runs the server</td></tr>
+</tbody></table></div>
+<p class="quiet note" data-t="cN">Neither mode makes you anonymous, and only one can run at a time.</p>
 </div>
 </section>
 
-<section id="verify">
-<h2 data-i="verH">Check your download</h2>
-<div class="card">
-<ol>
-<li data-i="v1">Compare the file's SHA-256 with the one listed on the release.</li>
-<li data-i="v2">Ozvia is always signed with the same key. If Android ever says an update has a different signature, don't install it.</li>
+<section class="band" id="isp">
+<div class="wrap pair">
+<div>
+<h2 data-t="iH">It remembers what works on each ISP</h2>
+<p class="lede" data-t="iP">Filters differ between providers. Pick your Wi-Fi’s provider once, and Ozvia keeps a separate method for it and for your mobile carrier. It switches when your network does.</p>
+<p class="lede" data-t="iF">Not sure which method to use? Finder tries each one on sites you list and picks the best.</p>
+</div>
+<img class="crop" src="/isp.webp" width="960" height="871" alt="Bypass screen with the Wi-Fi provider, mobile carrier and presets" loading="lazy">
+</div>
+</section>
+
+<section class="band light">
+<div class="wrap pair top-align">
+<div><h2 data-t="aH">Also in the app</h2><p class="lede" data-t="aP">No ads, no analytics, and no Ozvia servers for your data to end up on.</p></div>
+<ul class="plain">
+<li><b data-t="a1">Encrypted DNS</b><span data-t="a1p">Cloudflare, Quad9, Google, AdGuard, Mullvad or your own.</span></li>
+<li><b data-t="a2">Ad and tracker blocking</b><span data-t="a2p">A built-in list, plus your own block and allow lists. Works in Bypass mode.</span></li>
+<li><b data-t="a3">Per-app rules</b><span data-t="a3p">Leave out your banking app, or cover only the apps you choose.</span></li>
+<li><b data-t="a4">Home cloud</b><span data-t="a4p">Optional. Keep your settings on your own PC and sign in with Google, Microsoft or email.</span></li>
+</ul>
+</div>
+</section>
+
+<section class="band light mist" id="install">
+<div class="wrap">
+<div class="head"><h2 data-t="nH">Install it</h2></div>
+<ol class="steps">
+<li><h3 data-t="s1">Turn off strict Private DNS</h3><p data-t="s1p">In Android’s network settings, set Private DNS to Off or Automatic. Otherwise it overrides Ozvia.</p></li>
+<li><h3 data-t="s2">Install the APK</h3><p data-t="s2p">Open the download and allow your browser to install it when Android asks.</p></li>
+<li><h3 data-t="s3">Allow the VPN request</h3><p data-t="s3p">Android shows it for both modes, because that’s how an app may handle traffic.</p></li>
+<li><h3 data-t="s4">Tap the big button</h3><p data-t="s4p">If a site still doesn’t open, run Finder.</p></li>
 </ol>
-<p class="small"><span data-i="certL">Signing certificate SHA-256:</span> <code id="cert">published with the first release</code></p>
+</div>
+</section>
+
+<section class="band" id="download">
+<div class="wrap">
+<div class="head"><h2 data-t="dH">Download</h2><p class="lede" id="dlinfo" data-t="dP">Download the Android 17 APK. Check the SHA-256 and signing certificate before you install.</p></div>
+<div class="dl"><a class="btn" id="dl" href="/Ozvia-0.5.0.apk" download="Ozvia-0.5.0.apk" data-t="soon">Download APK</a><p class="quiet"><span data-t="dN">Android 17 only. Get Ozvia only from this website or the public releases repo.</span> <a id="gh" href="https://github.com/toprakalan704-prog/ozvia-releases/releases" data-t="gh">GitHub releases</a></p></div>
+<dl class="facts" id="facts"><dt data-t="sha">APK SHA-256</dt><dd><code id="shav">3edf88fcf238b6b8d07eaa3b5a54684167b41f5716f36289d2e26ddfcc557efc</code></dd><dt data-t="cert">Signing certificate (SHA-256)</dt><dd><code id="certv">95cd3fd82cca1975e7da47af05336682ee761c0e5260a717d02fd367cb384a1a</code></dd></dl>
+<p class="quiet" id="debugnote" data-t="debug">This APK is signed with the Android Debug certificate. The fingerprint will change when the first official release key is ready.</p>
 </div>
 </section>
 </main>
-
-<footer>
-<p data-i="foot">Made by Toprak (Prime) in Turkey. No ads, no analytics, no cookies on this site either.</p>
-<p><a href="/privacy" data-i="privL">Privacy policy</a></p>
-</footer>
-</div>
-
-<script>
-// Set this when a signed release exists, e.g. {version:"0.4.0", apk:"https://github.com/USER/ozvia/releases/download/v0.4.0/ozvia-0.4.0.apk", size:"9 MB", cert:"AB:CD:..."}
-const RELEASE = null;
-
-const TR = {
-  h1:"Ağ filtrelerini aş. Telefonunda.", lead:"Ozvia bağlantılarının başlangıcını değiştirir, böylece filtreler hangi siteyi açtığını okuyamaz. Sunucu yok, hesap yok, reklam yok.",
-  dlSoon:"İlk sürüm çok yakında", howBtn:"Nasıl çalışır", req:"Android 17 · Ücretsiz", prot:"Korunuyor", run:"11:08'dir çalışıyor", chipM:"Yöntem<b>Dengeli</b>",
-  whatH:"Ne yapar", f1h:"Çalışanı bulur", f1p:"Çalıştır'a dokun. Ozvia seçtiğin sitelerde her yöntemi dener ve senin ağında çalışanı kullanır.",
-  f2h:"Telefonunda kalır", f2p:"Arada sunucu yok; hızın düşmez ve trafiğini başka kimse görmez.",
-  f3h:"Uygulamaları sen seç", f3p:"Yalnızca bazı uygulamalar için aç ya da bazılarını dışarıda bırak. DNS şifreli olarak seçtiğin sağlayıcıya gider: Cloudflare, Quad9, Google, AdGuard, Mullvad ya da kendi sunucun.",
-  notH:"Ne olduğunu açıkça söyleyelim", notP:"Ozvia bir VPN hizmeti değildir. IP adresini gizlemez ve seni anonim yapmaz. Anahtar simgesi, Ozvia trafiği telefonun kendisinde işlemek için Android'in yerel VPN özelliğini kullandığı için görünür.",
-  instH:"Kurulum", i1h:"En kolayı: Obtainium", i1p:"Obtainium'u kur, Uygulama Ekle'ye dokun ve Ozvia'nın GitHub bağlantısını yapıştır. Güncellemeler doğrudan kaynaktan otomatik gelir.",
-  i2h:"Ya da doğrudan APK", i2p:"APK'yı bu sayfadan ya da GitHub Releases'tan indir, aç ve Android sorduğunda tarayıcının uygulama yüklemesine izin ver.",
-  verH:"İndirdiğini kontrol et", v1:"Dosyanın SHA-256 değerini sürümde yazanla karşılaştır.", v2:"Ozvia her zaman aynı anahtarla imzalanır. Android bir güncellemenin imzasının farklı olduğunu söylerse yükleme.",
-  certL:"İmza sertifikası SHA-256:", foot:"Toprak (Prime) tarafından Türkiye'de yapıldı. Bu sitede de reklam, analiz veya çerez yok.", privL:"Gizlilik politikası"
-};
-const EN = {};
-document.querySelectorAll('[data-i]').forEach(e => EN[e.dataset.i] = e.innerHTML);
-let lang = 'en';
-function apply(l){
-  lang = l; const d = l === 'tr' ? TR : EN;
-  document.querySelectorAll('[data-i]').forEach(e => { if (d[e.dataset.i] !== undefined) e.innerHTML = d[e.dataset.i]; });
-  document.documentElement.lang = l;
-  const b = document.getElementById('lang'); b.textContent = l === 'tr' ? 'EN' : 'TR';
-  b.setAttribute('aria-label', l === 'tr' ? 'Switch to English' : "Türkçe'ye geç");
-  try { localStorage.setItem('ozvia-lang', l); } catch (e) {}
-  setRelease();
-}
-function setRelease(){
-  if (!RELEASE) return;
-  const a = document.getElementById('dl');
-  a.href = RELEASE.apk; a.removeAttribute('aria-disabled');
-  a.textContent = (lang === 'tr' ? 'APK indir · v' : 'Download APK · v') + RELEASE.version;
-  document.getElementById('dlinfo').textContent = (lang === 'tr' ? 'Android 17 · ' : 'Android 17 · ') + RELEASE.size;
-  document.getElementById('cert').textContent = RELEASE.cert;
-}
-document.getElementById('lang').addEventListener('click', () => apply(lang === 'tr' ? 'en' : 'tr'));
-let saved = null; try { saved = localStorage.getItem('ozvia-lang'); } catch (e) {}
-apply(saved || ((navigator.language || '').startsWith('tr') ? 'tr' : 'en'));
-</script>
+<footer class="foot wrap"><span>© 2026 Ozvia</span><nav aria-label="Footer"><a href="/privacy" data-t="priv">Privacy</a></nav></footer>
 </body>
 </html>

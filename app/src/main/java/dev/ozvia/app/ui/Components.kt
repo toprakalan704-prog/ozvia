@@ -61,7 +61,7 @@ fun NsCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Ns.c.muted, modifier = modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
+    Text(text, style = MaterialTheme.typography.titleSmall, color = Ns.c.muted, modifier = modifier.padding(start = 4.dp, top = 16.dp, bottom = 7.dp))
 }
 
 @Composable
@@ -75,7 +75,7 @@ fun IconBadge(icon: ImageVector, tint: Color = Ns.c.accent, size: Int = 40) {
 fun ToggleRow(title: String, subtitle: String?, checked: Boolean, icon: ImageVector? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val c = Ns.c
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 10.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 6.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { IconBadge(icon, size = 36); Spacer(Modifier.width(12.dp)) }
@@ -94,7 +94,7 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, icon: ImageVec
 @Composable
 fun NavRow(title: String, subtitle: String?, icon: ImageVector, trailing: String? = null, onClick: () -> Unit) {
     val c = Ns.c
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 6.dp, horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBadge(icon, size = 36)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -164,10 +164,10 @@ fun StatTile(label: String, value: String, icon: ImageVector, modifier: Modifier
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(8.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge, color = c.text, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleLarge, color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

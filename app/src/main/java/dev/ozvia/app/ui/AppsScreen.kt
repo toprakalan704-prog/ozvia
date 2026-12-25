@@ -107,7 +107,7 @@ fun AppsScreen() {
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { Shield.settings.update { it.copy(apps = emptySet()) } }.padding(6.dp))
         }
         if (s.appMode == AppMode.ONLY && s.apps.isEmpty()) {
-            Text("None picked yet, so every app is included.", style = MaterialTheme.typography.bodySmall, color = c.warn, modifier = Modifier.padding(vertical = 4.dp))
+            Text("Pick at least one app, or Ozvia will not start.", style = MaterialTheme.typography.bodySmall, color = c.warn, modifier = Modifier.padding(vertical = 4.dp))
         }
         if (state.status == Status.ON) {
             Text("Applies right away.", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(vertical = 2.dp))
