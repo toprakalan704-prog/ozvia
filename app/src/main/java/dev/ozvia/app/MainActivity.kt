@@ -44,7 +44,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -115,6 +117,16 @@ class MainActivity : ComponentActivity() {
         if (intent?.getBooleanExtra(EXTRA_CONNECT, false) == true) connect()
         setContent {
             val settings by Shield.settings.state.collectAsState()
+            val dark = when (settings.theme) {
+                dev.ozvia.app.data.ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                dev.ozvia.app.data.ThemeMode.DARK -> true
+                dev.ozvia.app.data.ThemeMode.LIGHT -> false
+            }
+            SideEffect {
+                val bar = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+            }
             NexTheme(settings.theme) {
                 var intro by rememberSaveable { mutableStateOf(coldStart) }
                 Box(Modifier.fillMaxSize().background(Ns.c.bg)) {
