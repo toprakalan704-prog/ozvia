@@ -5,14 +5,56 @@ package dev.ozvia.app.engine
  * connection are packaged into TCP segments / TLS records. Content is never altered in a way the
  * server would see differently (TLS record splitting is valid TLS; HTTP tweaks are valid HTTP).
  */
-enum class DesyncMethod(val label: String, val summary: String, val short: String = label) {
-    NONE("Off", "No reshaping. DNS and filters only."),
-    SPLIT("Split", "Cuts the site name across two packets."),
-    DISORDER("Disorder", "Split, sent out of order."),
-    OOB("Split + OOB", "Split with a junk byte in between.", "Split+OOB"),
-    TLS_RECORD("Record", "Splits the hello into two TLS records."),
-    TLS_RECORD_SPLIT("Record + Split", "Record and packet split together."),
-    CHUNKS("Chunks", "Many tiny packets."),
+enum class DesyncMethod(
+    val label: String,
+    val summary: String,
+    val short: String = label,
+    val plainLabel: String = label,
+    val plainSummary: String = summary,
+) {
+    NONE(
+        label = "Off",
+        summary = "No reshaping. DNS and filters only.",
+        plainLabel = "DNS only",
+        plainSummary = "Only encrypted DNS and ad blocking. Does not change how connections open.",
+    ),
+    SPLIT(
+        label = "Split",
+        summary = "Cuts the site name across two packets.",
+        plainLabel = "Light",
+        plainSummary = "Gently breaks up the first handshake message. Fast for mild filters.",
+    ),
+    DISORDER(
+        label = "Disorder",
+        summary = "Split, sent out of order.",
+        plainLabel = "Strong",
+        plainSummary = "Sends opening parts out of order for stricter network filters.",
+    ),
+    OOB(
+        label = "Split + OOB",
+        summary = "Split with a junk byte in between.",
+        short = "Split+OOB",
+        plainLabel = "Extra marker",
+        plainSummary = "Adds an out-of-band marker between opening parts for strict filters.",
+    ),
+    TLS_RECORD(
+        label = "Record",
+        summary = "Splits the hello into two TLS records.",
+        plainLabel = "Two-part hello",
+        plainSummary = "Divides the encrypted greeting into two smaller pieces.",
+    ),
+    TLS_RECORD_SPLIT(
+        label = "Record + Split",
+        summary = "Record and packet split together.",
+        plainLabel = "Balanced",
+        plainSummary = "Recommended. Works on most home Wi-Fi and mobile networks.",
+    ),
+    CHUNKS(
+        label = "Chunks",
+        summary = "Many tiny packets.",
+        plainLabel = "Tiny pieces",
+        plainSummary = "Sends the opening request in many small pieces. Useful as a fallback.",
+    ),
 }
 
 enum class SplitPosition(val label: String) { SNI_MIDDLE("Middle of site name"), SNI_START("Start of site name"), FIXED("Fixed offset") }

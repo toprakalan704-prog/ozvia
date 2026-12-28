@@ -93,7 +93,7 @@ fun ShieldScreen(initialTab: Int = 0) {
             Text("Bypass", style = MaterialTheme.typography.headlineMedium, color = c.text)
             if (s.vpn) Text("Not in use: Home is set to VPN.", style = MaterialTheme.typography.bodyMedium, color = c.warn)
             Spacer(Modifier.height(14.dp))
-            Segmented(listOf("Method", "DNS", "Blocking"), tab, { tab = it })
+            Segmented(listOf("Bypass", "DNS", "Blocking"), tab, { tab = it })
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
             when (tab) {
@@ -141,8 +141,8 @@ private fun StrategyTab(s: Settings) {
 
     SectionLabel("Network")
     NsCard(Modifier.fillMaxWidth()) {
-        ToggleRow("Block QUIC", "Forces TCP, where reshaping works", s.blockQuic, NsIcons.Bolt) { v -> updateMethod { it.copy(blockQuic = v) } }
-        ToggleRow("Prefer IPv4", "Fixes networks with broken IPv6", s.preferIpv4, NsIcons.Globe) { v -> update { it.copy(preferIpv4 = v) } }
+        ToggleRow("Use standard web connections", "Blocks QUIC so filter bypass can work reliably", s.blockQuic, NsIcons.Bolt) { v -> updateMethod { it.copy(blockQuic = v) } }
+        ToggleRow("Prefer IPv4", "Helps on networks with broken IPv6", s.preferIpv4, NsIcons.Globe) { v -> update { it.copy(preferIpv4 = v) } }
     }
 
     var advanced by rememberSaveable { mutableStateOf(s.presetId == "custom") }
@@ -151,7 +151,10 @@ private fun StrategyTab(s: Settings) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { advanced = !advanced }.padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Advanced", style = MaterialTheme.typography.titleMedium, color = c.text, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text("Technical details", style = MaterialTheme.typography.titleMedium, color = c.text)
+            Text("Low-level packet splitting and HTTP header tweaks", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
         Text(if (advanced) "Hide" else s.desync.method.short, style = MaterialTheme.typography.labelLarge, color = c.accent)
         Spacer(Modifier.width(6.dp))
         Icon(NsIcons.Chevron, null, tint = c.muted, modifier = Modifier.size(16.dp).rotate(if (advanced) 90f else 0f))
@@ -162,10 +165,15 @@ private fun StrategyTab(s: Settings) {
 @Composable
 private fun AdvancedMethod(s: Settings) {
     val c = Ns.c
-    SectionLabel("Method")
+    SectionLabel("Low-level method")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         DesyncMethod.entries.forEach { m ->
-            ChoiceCard(m.label, m.summary, s.desync.method == m, badge = if (m == DesyncMethod.TLS_RECORD_SPLIT) "BEST" else null) {
+            ChoiceCard(
+                title = "${m.plainLabel} (${m.label})",
+                subtitle = m.plainSummary,
+                selected = s.desync.method == m,
+                badge = if (m == DesyncMethod.TLS_RECORD_SPLIT) "BEST" else null,
+            ) {
                 updateMethod { it.copy(presetId = "custom", desync = it.desync.copy(method = m)) }
             }
         }
@@ -231,38 +239,47 @@ private fun StrategyFinder(s: Settings) {
     var running by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
     var phase by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
     val results = remember { mutableStateListOf<MethodScore>() }
     var expanded by remember { mutableStateOf<DesyncMethod?>(null) }
 
-    SectionLabel("Finder")
+    SectionLabel("Auto-finder")
     NsCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(NsIcons.Search)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Find what works here", style = MaterialTheme.typography.titleMedium, color = c.text)
-                Text("Tries every method five times on your sites. Can take a minute.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                Text("Tests each style five times on your sites to find the most reliable one.", style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
         }
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
-            sites, { sites = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp), enabled = !running,
-            label = { Text("Sites to test") }, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            sites, { sites = it; errorMsg = null }, Modifier.fillMaxWidth().heightIn(min = 96.dp), enabled = !running,
+            label = { Text("Sites to test (one per line)") }, textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             colors = fieldColors(),
         )
+        errorMsg?.let { err ->
+            Spacer(Modifier.height(8.dp))
+            Text(err, style = MaterialTheme.typography.bodySmall, color = c.bad)
+        }
         Spacer(Modifier.height(12.dp))
         if (running) {
             LinearProgressIndicator(progress = { progress }, Modifier.fillMaxWidth().clip(RoundedCornerShape(50)), color = c.accent, trackColor = c.surface2)
             Spacer(Modifier.height(6.dp))
-            Text(phase, style = MaterialTheme.typography.bodySmall, color = c.muted)
+            Text("$phase · ${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = c.muted)
         } else {
             val tunnel by Shield.state.collectAsState()
             // Through a VPN every method would look fine, because the ISP can't see any of it.
             val blind = s.vpn && tunnel.status == dev.ozvia.app.data.Status.ON
             if (blind) { Text("Turn the VPN off to test your ISP.", style = MaterialTheme.typography.bodySmall, color = c.warn); Spacer(Modifier.height(8.dp)) }
-            PrimaryButton(if (results.isEmpty()) "Run" else "Run again", NsIcons.Play, Modifier.fillMaxWidth(), enabled = !blind) {
+            PrimaryButton(if (results.isEmpty()) "Run test" else "Run again", NsIcons.Play, Modifier.fillMaxWidth(), enabled = !blind) {
                 val hosts = sites.lines().mapNotNull { DomainSet.normalize(it.removePrefix("https://").removePrefix("http://").substringBefore('/')) }.distinct().take(8)
-                if (hosts.isEmpty()) return@PrimaryButton
+                if (hosts.isEmpty()) {
+                    errorMsg = "Enter at least one valid domain name, like youtube.com."
+                    return@PrimaryButton
+                }
+                errorMsg = null
                 update { it.copy(probeSites = hosts.joinToString("\n")) }
                 sites = hosts.joinToString("\n")
                 results.clear()
@@ -276,7 +293,7 @@ private fun StrategyFinder(s: Settings) {
                     val methods = listOf(DesyncMethod.NONE, DesyncMethod.TLS_RECORD_SPLIT, DesyncMethod.SPLIT, DesyncMethod.TLS_RECORD, DesyncMethod.DISORDER, DesyncMethod.OOB, DesyncMethod.CHUNKS)
                     val base = Shield.settings.value.desync
                     methods.forEachIndexed { i, m ->
-                        phase = "${m.label} · ${i + 1}/${methods.size}"
+                        phase = "${m.plainLabel} (${m.label}) · ${i + 1}/${methods.size}"
                         progress = i / methods.size.toFloat()
                         val res = withContext(Dispatchers.IO) {
                             coroutineScope { hosts.map { h -> async { Finder.site(h) { probe.probe(h, base.copy(method = m), 5000) } } }.awaitAll() }
@@ -303,7 +320,10 @@ private fun StrategyFinder(s: Settings) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(col))
                         Spacer(Modifier.width(10.dp))
-                        Text(r.method.label, style = MaterialTheme.typography.bodyMedium, color = c.text, modifier = Modifier.weight(1f))
+                        Column(Modifier.weight(1f)) {
+                            Text(r.method.plainLabel, style = MaterialTheme.typography.bodyMedium, color = c.text)
+                            Text(r.method.label, style = MaterialTheme.typography.labelSmall, color = c.muted)
+                        }
                         Text("${r.ok}/${r.total}", style = MaterialTheme.typography.labelLarge, color = col)
                         Spacer(Modifier.width(10.dp))
                         Text(if (r.anyPassed) "${r.avgMs} ms" else "—", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.widthIn(min = 52.dp))
@@ -319,7 +339,7 @@ private fun StrategyFinder(s: Settings) {
             }
             if (best != null && best.method != DesyncMethod.NONE && s.desync.method != best.method) {
                 Spacer(Modifier.height(10.dp))
-                PrimaryButton("Use ${best.method.label}", NsIcons.Check, Modifier.fillMaxWidth()) {
+                PrimaryButton("Use ${best.method.plainLabel}", NsIcons.Check, Modifier.fillMaxWidth()) {
                     updateMethod { it.copy(presetId = "custom", desync = it.desync.copy(method = best.method)) }
                 }
             }

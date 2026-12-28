@@ -79,9 +79,14 @@ fun LogsScreen(onBack: () -> Unit) {
         Segmented(listOf("All", "Problems"), filter, { filter = it })
         Spacer(Modifier.height(10.dp))
         if (shown.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) {
-                Text("Nothing yet.", style = MaterialTheme.typography.bodyMedium, color = c.muted)
-            }
+            Spacer(Modifier.height(10.dp))
+            StateCard(
+                icon = if (filter == 1) NsIcons.Check else NsIcons.Logs,
+                title = if (filter == 1) "No problems logged" else "No activity yet",
+                body = if (filter == 1) "No warnings or connection errors have been recorded in this session."
+                else "Start Bypass or VPN on the Home tab to see live status events here. Site names stay hidden unless you enable the switch above.",
+                tint = c.accent,
+            )
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(shown) { e ->

@@ -1,6 +1,11 @@
 package dev.ozvia.app.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -21,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -30,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -37,7 +44,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,8 +84,13 @@ fun IconBadge(icon: ImageVector, tint: Color = Ns.c.accent, size: Int = 40) {
 @Composable
 fun ToggleRow(title: String, subtitle: String?, checked: Boolean, icon: ImageVector? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     val c = Ns.c
+    val haptics = LocalHapticFeedback.current
+    val toggle = { next: Boolean ->
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onChange(next)
+    }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled) { onChange(!checked) }.padding(vertical = 6.dp, horizontal = 2.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled) { toggle(!checked) }.padding(vertical = 6.dp, horizontal = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) { IconBadge(icon, size = 36); Spacer(Modifier.width(12.dp)) }
@@ -85,7 +100,7 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, icon: ImageVec
         }
         Spacer(Modifier.width(10.dp))
         Switch(
-            checked = checked, onCheckedChange = onChange, enabled = enabled,
+            checked = checked, onCheckedChange = toggle, enabled = enabled,
             colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.outline, uncheckedThumbColor = c.muted),
         )
     }
@@ -110,10 +125,12 @@ fun NavRow(title: String, subtitle: String?, icon: ImageVector, trailing: String
 @Composable
 fun ChoiceCard(title: String, subtitle: String, selected: Boolean, badge: String? = null, onClick: () -> Unit) {
     val c = Ns.c
+    val haptics = LocalHapticFeedback.current
     val bg by animateColorAsState(if (selected) c.accent.copy(alpha = if (c.dark) 0.10f else 0.12f) else c.surface, label = "bg")
     val border by animateColorAsState(if (selected) c.accent else c.outline, label = "border")
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).border(1.dp, border, RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).border(1.dp, border, RoundedCornerShape(16.dp))
+            .clickable { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }.padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (selected) c.accent else c.muted, CircleShape), contentAlignment = Alignment.Center) {
@@ -142,13 +159,17 @@ fun Pill(text: String, color: Color = Ns.c.accent, filled: Boolean = false) {
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = Ns.c
+    val haptics = LocalHapticFeedback.current
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.surface2).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, o ->
             val sel = i == selected
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (sel) c.surface else Color.Transparent)
                     .then(if (sel) Modifier.border(1.dp, c.outline, RoundedCornerShape(10.dp)) else Modifier)
-                    .clickable { onSelect(i) }.padding(vertical = 9.dp),
+                    .clickable {
+                        if (!sel) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(i)
+                    }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(o, style = MaterialTheme.typography.labelLarge, color = if (sel) c.text else c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -203,25 +224,96 @@ fun SpeedGraph(down: List<Long>, up: List<Long>, modifier: Modifier = Modifier) 
 }
 
 @Composable
-fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+fun PrimaryButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false, onClick: () -> Unit) {
     val c = Ns.c
+    val haptics = LocalHapticFeedback.current
+    val active = enabled && !loading
     Row(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (enabled) c.accent else c.surface2).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).background(if (active) c.accent else c.surface2)
+            .clickable(enabled = active) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) { Icon(icon, null, tint = if (enabled) c.onAccent else c.muted, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) c.onAccent else c.muted)
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = c.muted)
+            Spacer(Modifier.width(8.dp))
+        } else if (icon != null) {
+            Icon(icon, null, tint = if (active) c.onAccent else c.muted, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (active) c.onAccent else c.muted)
     }
 }
 
 @Composable
-fun GhostButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, color: Color = Ns.c.accent, onClick: () -> Unit) {
+fun GhostButton(text: String, icon: ImageVector? = null, modifier: Modifier = Modifier, color: Color = Ns.c.accent, enabled: Boolean = true, loading: Boolean = false, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val active = enabled && !loading
+    val fg = if (active) color else Ns.c.muted
     Row(
-        modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, fg.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .clickable(enabled = active) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        if (icon != null) { Icon(icon, null, tint = color, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = color)
+        if (loading) {
+            CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp, color = fg)
+            Spacer(Modifier.width(8.dp))
+        } else if (icon != null) {
+            Icon(icon, null, tint = fg, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = fg)
+    }
+}
+
+/** Polished empty / error state card used across Apps, VPN, Cloud, and Logs. */
+@Composable
+fun StateCard(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    tint: Color = Ns.c.accent,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val c = Ns.c
+    NsCard(modifier.fillMaxWidth(), padding = PaddingValues(20.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            IconBadge(icon, tint = tint, size = 46)
+            Spacer(Modifier.height(12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = c.text, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(4.dp))
+            Text(body, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center)
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(14.dp))
+                GhostButton(actionLabel, null, color = tint, onClick = onAction)
+            }
+        }
+    }
+}
+
+/** Calm pulsing skeleton row for async loading states (never a lone floating spinner). */
+@Composable
+fun SkeletonListRow(modifier: Modifier = Modifier) {
+    val c = Ns.c
+    val pulse = if (Motion.enabled) {
+        val inf = rememberInfiniteTransition(label = "skel")
+        inf.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "a").value
+    } else 0.7f
+    Row(
+        modifier.fillMaxWidth().alpha(pulse).clip(RoundedCornerShape(14.dp)).background(c.surface)
+            .border(1.dp, c.outline, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(c.surface2))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.fillMaxWidth(0.48f).height(13.dp).clip(RoundedCornerShape(6.dp)).background(c.surface2))
+            Box(Modifier.fillMaxWidth(0.32f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.surface2))
+        }
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)).background(c.surface2))
     }
 }
 
