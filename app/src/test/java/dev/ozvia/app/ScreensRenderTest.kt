@@ -55,6 +55,7 @@ class ScreensRenderTest {
         dev.ozvia.app.data.VpnConfig.init(RuntimeEnvironment.getApplication(), again = true)
         dev.ozvia.app.data.VpnConfig.remove()
         Isp.onNetwork(Isp.Link.WIFI, "")
+        dev.ozvia.app.ui.AppsDirectoryCache.clear()
     }
 
     /** On for a while already, so the timer matches the data shown. */
@@ -153,7 +154,18 @@ class ScreensRenderTest {
         render("12-home-error") { AppShell({}) }
     }
 
-    @Test fun apps() = render("08-apps") { AppShell({}, initialTab = 3) }
+    @Test fun apps() {
+        dev.ozvia.app.ui.AppsDirectoryCache.overrideForTests = listOf(
+            dev.ozvia.app.ui.AppEntry("com.android.chrome", "Chrome", false),
+            dev.ozvia.app.ui.AppEntry("com.discord", "Discord", false),
+            dev.ozvia.app.ui.AppEntry("com.google.android.youtube", "YouTube", false),
+            dev.ozvia.app.ui.AppEntry("com.spotify.music", "Spotify", false),
+            dev.ozvia.app.ui.AppEntry("com.whatsapp", "WhatsApp", false),
+            dev.ozvia.app.ui.AppEntry("com.android.settings", "Settings", true),
+        )
+        Shield.settings.update { it.copy(apps = setOf("com.whatsapp")) }
+        render("08-apps") { AppShell({}, initialTab = 3) }
+    }
 
     @Test fun logs() {
         Shield.log(0, "Shield on · Record + Split · Cloudflare DoH")

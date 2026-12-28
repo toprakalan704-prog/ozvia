@@ -39,7 +39,8 @@ class CloudServerTest {
             const s = createServer(cfg, { sendMail: async (_, to, code) => console.log(code) });
             s.listen(0, "127.0.0.1", () => console.log(s.address().port));
         """.trimIndent()
-        val p = ProcessBuilder("node", "--input-type=module", "-e", js).redirectError(ProcessBuilder.Redirect.INHERIT).start()
+        val script = File(dir, "start-test-server.mjs").apply { writeText(js) }
+        val p = ProcessBuilder("node", script.absolutePath).redirectError(ProcessBuilder.Redirect.INHERIT).start()
         val out = p.inputStream.bufferedReader()
         return Server(p, out, "http://127.0.0.1:" + out.readLine()).also { running += it }
     }
