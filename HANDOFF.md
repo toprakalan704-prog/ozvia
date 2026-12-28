@@ -75,12 +75,14 @@ Every visible button, toggle, tab, and dialog across Home, Bypass, DNS, Blocking
 
 ## Half Done / Limitations
 
-- **Physical phone (`R5GYC1NG5FR`) install**: Left untouched as instructed after earlier `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (different debug keystore `ca43460e` on the existing phone install). Nothing on the phone was uninstalled or modified.
+- **Physical phone (`R5GYC1NG5FR`, `SM_S731B`)**:
+  - Recorded old build (`dev.ozvia.app`, `0.5.0`, `versionCode=50`, `CN=Android Debug`, SHA-256 `95cd3fd82cca1975e7da47af05336682ee761c0e5260a717d02fd367cb384a1a`), uninstalled ONLY that package per Teto's approval, and installed the new debug build (`0.5.0`, `versionCode=50`, SHA-256 `e2b0b4884716231001e35e6c3e4439642298230434813f5fc1852421ce0e6dcd`).
+  - The phone screen was asleep/locked and then disconnected from ADB before Ozvia could be opened on the unlocked screen for real phone screenshots. Nothing else on the phone was opened, modified, or uninstalled.
 - **Windows Ozvia client**: Left untouched per instructions ("Android 17 only, and Windows 11 26H2 only for a later Windows version").
 
 ---
 
 ## Waiting for Teto
 
-1. **Phone install & App ID**: Your phone (`R5GYC1NG5FR`) and package ID (`dev.ozvia.app`) were left untouched for your decision.
-2. **Merge / Release / Deploy**: Pushed only to `polish/finish-v1` (never `main`). No release, website deploy, or merge was performed, and signing keys were never opened.
+1. **Unlocked phone screenshots**: Both new debug builds are installed on `R5GYC1NG5FR`; plug the phone back in unlocked if you want me to open Ozvia on-device, capture real phone screenshots, and verify live hardware traffic.
+2. **Merge / Release / Deploy / App ID**: Pushed only to `polish/finish-v1` (never `main`). No release, website deploy, merge, or `applicationId` change (`dev.ozvia.app`) was performed, and signing keys were never opened.
