@@ -6,6 +6,16 @@ Target platform: **Android 17 only** (`minSdk 37`, `compileSdk 37`, `targetSdk 3
 
 ---
 
+## New: Ozvia for Windows (`claude/ozvia-windows`)
+
+`windows/` is a new, separate Go app (see `windows/README.md`). Nothing in the Android app changed.
+
+**To fix in the Android app:** `DesyncEngine.splitPoint` cuts at the middle of the *whole* host name. For long names
+(`clientsettingscdn.roblox.com`) that leaves `roblox.com` in one piece, so a filter that looks for it still sees it.
+The Windows engine cuts inside the main label instead (`mainLabel` in `windows/engine/desync.go`, with tests). Port that and its tests.
+
+---
+
 ## Done
 
 Every screen was audited and finished without weakening any security, certificate, WireGuard, or DNS check:

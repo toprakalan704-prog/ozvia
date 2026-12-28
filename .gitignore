@@ -20,3 +20,4 @@ captures/
 
 # Kotlin compiler session data
 .kotlin/
+dist/

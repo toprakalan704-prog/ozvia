@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ozvia</title>
+<link rel="icon" href="ozvia-mark-dark.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-status="off">
+<header>
+  <svg class="mark" viewBox="0 0 108 108" aria-hidden="true"><rect x="46" y="8" width="16" height="36" rx="8"/><rect x="46" y="64" width="16" height="36" rx="8"/><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36"/></svg>
+  <b>ozvia</b>
+  <span class="pill" id="pill">Off</span>
+</header>
+<main>
+  <button id="power" aria-describedby="sub">
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle class="arc" cx="100" cy="100" r="92" pathLength="100"/></svg>
+    <span class="disc"><svg class="mark" viewBox="0 0 108 108" aria-hidden="true"><g class="gate"><rect class="up" x="46" y="8" width="16" height="36" rx="8"/><rect class="down" x="46" y="64" width="16" height="36" rx="8"/></g><path d="M12 72 C30 72 36 54 54 54 S78 36 96 36"/></svg></span>
+    <span class="sr" id="powerLabel">Turn on</span>
+  </button>
+  <div role="status">
+    <h1 id="title">Bypass is off</h1>
+    <p id="sub">Press the circle, or just open Studio.</p>
+  </div>
+  <button id="studio" class="main">Open Roblox Studio</button>
+  <p class="note" id="note" role="alert" hidden></p>
+  <p class="note warn" id="vpn" hidden></p>
+
+  <section id="stats" hidden>
+    <div><span>Down</span><b id="down">0 B</b></div>
+    <div><span>Up</span><b id="up">0 B</b></div>
+    <div><span>Open now</span><b id="active">0</b></div>
+    <div><span>Adjusted</span><b id="adjusted">0</b></div>
+  </section>
+
+  <section id="sites" hidden>
+    <h2>Roblox check</h2>
+    <ul id="list"></ul>
+  </section>
+
+  <label class="switch"><span><b>Roblox in browsers too</b><small>Studio's sign-in page needs this. Only Roblox addresses are affected.</small></span><input type="checkbox" id="browsers" role="switch"></label>
+
+  <details><summary>Details</summary>
+    <dl><dt>Style</dt><dd id="method">-</dd><dt>Encrypted DNS</dt><dd id="dns">-</dd><dt>Your IP address</dt><dd>Stays the same</dd></dl>
+    <p>Ozvia changes how a connection starts so the site name can't be read and cut. It is not a VPN and doesn't hide you. Games you play use a direct connection.</p>
+    <pre id="log" tabindex="0" aria-label="Activity"></pre>
+  </details>
+</main>
+<footer><span id="version"></span><button id="quit">Quit Ozvia</button></footer>
+<script src="app.js"></script>
+</body>
+</html>
