@@ -20,5 +20,5 @@ Game traffic (UDP) is direct and not changed.
 The icon file `ozvia_windows_amd64.syso` comes from `res/` (`windres -O coff -o ../ozvia_windows_amd64.syso ozvia.rc`).
 
 ## Not done
-- Never tested on a real Turkish network or with the real Studio yet.
+- First real run on 29 Dec 2026 (home line in Turkey): Roblox addresses opened and Studio loaded a place. Other providers, long sessions and game traffic are not tested yet.
 - Not signed, so SmartScreen warns. No tray icon, no updates, no VPN mode, no other sites.
