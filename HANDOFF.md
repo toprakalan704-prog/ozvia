@@ -45,22 +45,23 @@ Every visible button, toggle, tab, and dialog across Home, Bypass, DNS, Blocking
 ## Real Running-App Proof & Verification
 
 ### 1. Screen Recording (`docs/video/`)
-- **Ozvia on Android 17 emulator** ([docs/video/ozvia-android-demo.mp4](docs/video/ozvia-android-demo.mp4)): **`66.4s`** (`2.54 MB`, `540×1200` H.264) — live capture of fresh 3-step Onboarding (picking Türk Telekom + enabling Ad & tracker blocking), Home + 1-tap `ⓘ Details` modal, Connect with Android permission prompt + live green connect ring (`Bypass is on`), live HTTPS page load in Chrome while connected, Apps tab (instant 20-app list, zero endless spinner, toggling an app rule), Bypass tab, VPN tab, Settings & Home Cloud, and clean Disconnect (`Bypass is off`).
+- **Ozvia on Android 17 emulator** ([docs/video/ozvia-android-demo.mp4](docs/video/ozvia-android-demo.mp4)): **`66.0s`** (`8.05 MB`, `540×1200` H.264) — live capture in Ozvia's own navy/emerald identity showing fresh 3-step Onboarding (picking Türk Telekom + enabling Ad & tracker blocking), Connect (`Bypass is on`, `tun0` verified UP), **opening `https://example.com` and `iana.org` live in Chrome while connected with the VPN key active**, returning to Home showing live throughput (`↓ 483 KB/s` spike, `Data: 517.1 KB`, `Active: 5`, `Adjusted: 4`, `Blocked: 19`), Apps tab, Bypass tab, VPN tab, Settings, and clean Disconnect (`Bypass is off`).
 
 ### 2. Real Live Network Traffic Proof (ON vs OFF on Android 17)
 - **While Ozvia Bypass is ON**:
   - Kernel TUN interface verified active via `ip addr show tun0`: `tun0: <POINTOPOINT,UP,LOWER_UP> mtu 1500` with `inet 10.111.222.1/30` and `inet6 fd6e:7368::1/126`.
-  - Opened `https://example.com` in Chrome on the emulator while connected → page loaded cleanly (`"Example Domain"` verified in live UI dump).
-  - `/proc/net/dev` verified real packet & byte counters incrementing across `tun0` during the Chrome request (jumped from `80 B RX / 616 B TX` to `5,053 B RX / 9,897 B TX`; earlier multi-site session reached `157,580 B RX / 40,668 B TX`).
-  - Ozvia Home UI live counters verified incrementing (`Data: 155.0 KB`, `Active: 6`, `Adjusted: 6`, `Blocked: 15` with live speed graph spike).
+  - Opened `https://example.com` in Chrome while `tun0` was up → loaded cleanly and captured visually in [docs/screenshots/emu-site-through-ozvia.png](docs/screenshots/emu-site-through-ozvia.png) (Android VPN key icon + Ozvia shield active in the status bar above `example.com`).
+  - `/proc/net/dev` verified real packet & byte counters incrementing across `tun0` during the Chrome request (jumped from `1,459 B RX / 2,050 B TX` to `3,741 B RX / 14,254 B TX`).
+  - Ozvia Home UI live counters verified incrementing on both Dark (`↓ 483 KB/s`, `Data: 517.1 KB`, `Active: 5`, `Adjusted: 4`, `Blocked: 19`) and Light (`Data: 44.0 KB`, `Active: 2`, `Adjusted: 2`, `Blocked: 17`) with live speed graph spikes.
 - **After Ozvia Disconnect (OFF)**:
   - `ip addr show tun0` confirmed clean teardown (`Device "tun0" does not exist.`).
-  - Opened `https://www.iana.org/help/example-domains` in Chrome + `ping example.com` (`0%` packet loss) → normal internet access worked immediately with Ozvia off.
+  - Opened `https://www.iana.org/help/example-domains` in Chrome + `ping example.com` (`0%` packet loss, `14.4 ms`) → normal internet access worked immediately with Ozvia off.
 
 ### 3. Full-Size Dark & Light Screenshots (`docs/screenshots/`)
+- **Live Site Open Proof**: `emu-site-through-ozvia.png` (Chrome displaying `https://example.com` with Android VPN key + Ozvia shield active).
 - **Onboarding**: `emu-welcome-step1.png`, `emu-welcome-step2.png`, `emu-welcome-step3.png`.
-- **Dark mode**: `emu-home-dark.png` (connected with live stats), `emu-bypass-dark.png`, `emu-vpn-dark.png`, `emu-apps-dark.png`, `emu-settings-dark.png`, `emu-cloud-dark.png`.
-- **Light mode**: `emu-home-light.png` / `emu-home.png` (connected with live stats), `emu-bypass-light.png` / `emu-bypass.png`, `emu-vpn-light.png` / `emu-vpn.png`, `emu-apps-light.png` / `emu-apps.png`, `emu-settings-light.png`, `emu-cloud-light.png`.
+- **Dark mode (all connected)**: `emu-home-dark.png` (`↓ 483 KB/s`, `517.1 KB`, `Adjusted: 4`, `Blocked: 19`), `emu-bypass-dark.png`, `emu-vpn-dark.png`, `emu-apps-dark.png`, `emu-settings-dark.png`, `emu-cloud-dark.png`.
+- **Light mode (all connected)**: `emu-home-light.png` / `emu-home.png` (`Data: 44.0 KB`, `Adjusted: 2`, `Blocked: 17`), `emu-bypass-light.png` / `emu-bypass.png`, `emu-vpn-light.png` / `emu-vpn.png`, `emu-apps-light.png` / `emu-apps.png`, `emu-settings-light.png`, `emu-cloud-light.png`.
 - **Website (PC & Phone)**: `site-pc.png` (`1440×900`), `site-phone.png` (`390×844`).
 
 ### 4. Automated Tests & Website Audit
