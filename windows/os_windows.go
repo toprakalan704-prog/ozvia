@@ -208,7 +208,7 @@ func openWindow(url, profile string) {
 		}
 	}
 	if edge != "" {
-		c := exec.Command(edge, "--app="+url, "--user-data-dir="+profile, "--window-size=460,800", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-mode")
+		c := exec.Command(edge, "--app="+url, "--user-data-dir="+profile, "--window-size=460,800", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--disable-background-mode", "--disable-features=Translate,msEdgeTranslate")
 		if c.Start() == nil {
 			c.Process.Release()
 			return
