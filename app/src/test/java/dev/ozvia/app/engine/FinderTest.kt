@@ -35,4 +35,9 @@ class FinderTest {
         assertEquals(null, Finder.best(all, DesyncMethod.SPLIT))
         assertTrue(Finder.verdict(all, DesyncMethod.SPLIT).startsWith("Nothing got through"))
     }
+
+    @Test fun defaultProbeSitesIncludeRoblox() {
+        val sites = dev.ozvia.app.data.Settings().probeSites.lines()
+        assertTrue("Expected roblox.com in default probeSites: $sites", "roblox.com" in sites)
+    }
 }

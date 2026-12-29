@@ -37,7 +37,7 @@ data class Settings(
     val startOnBoot: Boolean = false,
     val logConnections: Boolean = false,
     val notificationSpeed: Boolean = true,
-    val probeSites: String = "youtube.com\ndiscord.com\nwikipedia.org\ntwitter.com",
+    val probeSites: String = "youtube.com\ndiscord.com\nroblox.com\nwikipedia.org\ntwitter.com",
     val onboarded: Boolean = false,
     /** VPN mode: traffic goes to the user's own WireGuard server instead of being reshaped on the phone. */
     val vpn: Boolean = false,

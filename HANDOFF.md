@@ -30,6 +30,10 @@ Every screen was audited and finished without weakening any security, certificat
   - Plain labels up front on Bypass & Auto-finder with technical details (`Record + Split`, `Disorder`, byte offsets, TTL, HTTP host tweaks) cleanly expandable one tap away.
   - Polished empty states on Logs (`StateCard`), tactile haptics across controls, and explicit `SystemBarStyle` Dark/Light status-bar icon contrast sync.
   - Kept honest privacy copy everywhere: **Bypass does not hide your IP address, and neither Bypass nor VPN makes you anonymous.**
+- **DPI Main-Label Split Fix & Default Auto-finder Sites (`Desync.kt`, `Settings.kt`, `EngineTest.kt`, `FinderTest.kt`)**:
+  - Ported `mainLabel` from `claude/ozvia-windows:windows/engine/desync.go` so TLS SNI (`SNI_MIDDLE`, `SNI_START`, `TLS_RECORD_SPLIT` second TCP cut) and HTTP `Host` splits cut inside the registrable main label rather than the middle of the full hostname (so `clientsettingscdn.roblox.com` splits inside `roblox` instead of leaving `roblox.com` intact, and 2-letter ccTLDs like `.com.tr` and `.co.uk` split inside the site name).
+  - Added `roblox.com` to default Auto-finder test sites (`Settings.probeSites`).
+  - Ported `mainLabel` + split-inside-main-label tests for long/short/ccTLD/HTTP hostnames (`EngineTest.kt`) and added a default `probeSites` test (`FinderTest.kt`).
 - **Test Fix (`CloudServerTest.kt`)**:
   - Fixed a pre-existing Windows JVM double-quote stripping bug in `CloudServerTest` by launching the local Node test server from a temporary `.mjs` file instead of `node -e`.
 
@@ -65,7 +69,10 @@ Every visible button, toggle, tab, and dialog across Home, Bypass, DNS, Blocking
 - **Website (PC & Phone)**: `site-pc.png` (`1440×900`), `site-phone.png` (`390×844`).
 
 ### 4. Automated Tests & Website Audit
-- **Gradle (`testDebugUnitTest`, `assembleDebug`, `lintDebug`)**: **PASS** (`86/86` unit & Robolectric tests passing across Light, Dark, 1.3×, and 1.6× font scales).
+- **Long & Short Hostname Check on Android 17 (`emulator-5554`)**:
+  - Verified fresh default Auto-finder sites display `youtube.com`, `discord.com`, `roblox.com`, `wikipedia.org`, `twitter.com`.
+  - With Ozvia Bypass (`Balanced` / `Record + Split`, `tun0` UP on `10.111.222.1/30`), verified both short (`example.com`, `x.com`, `t.co`, `roblox.com`) and long/multi-part TLD (`clientsettingscdn.roblox.com/v2/settings/application/PCDesktopClient`, `www.roblox.com`, `www.bbc.co.uk`, `www.hurriyet.com.tr`, `en.wikipedia.org`, `www.iana.org`) hostnames open in Chrome (`20.5 MB` RX / `1.5 MB` TX across `tun0`, `298` adjusted connections, `0` problems logged, and `TCP clientsettingscdn.roblox.com:443 · tls record split` recorded in Activity log).
+- **Gradle (`testDebugUnitTest`, `assembleDebug`, `lintDebug`)**: **PASS** (`90/90` unit & Robolectric tests passing across Light, Dark, 1.3×, and 1.6× font scales; `lintDebug` 0 errors).
 - **Ozvia Website (`site/`)**:
   - Updated `site/home-bypass.webp` and `site/isp.webp` from our verified polished Android 17 captures so the website preview no longer shows the old cut-off bottom stats or `"Record + Split"` jargon.
   - Copy verified honest across both EN and TR (explicitly states Bypass keeps your IP visible, neither mode makes you anonymous, Android 17 only, debug cert note).

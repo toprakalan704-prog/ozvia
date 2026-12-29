@@ -153,11 +153,31 @@ object DesyncEngine {
         return DesyncPlan(listOf(WritePart(first)), false, null, "other")
     }
 
+    private val secondLevelTlds = setOf("com", "co", "net", "org", "gov", "edu", "gen", "web", "k12", "ac")
+
+    /**
+     * Finds the part filters look for: "roblox" in "clientsettingscdn.roblox.com".
+     * Cutting the middle of the full address would leave "roblox.com" in one piece.
+     */
+    internal fun mainLabel(host: String): Pair<Int, Int> {
+        val labels = host.split('.')
+        var i = maxOf(0, labels.size - 2)
+        if (i > 0 && labels.last().length == 2 && labels[i].lowercase() in secondLevelTlds) {
+            i--
+        }
+        var off = 0
+        for (k in 0 until i) off += labels[k].length + 1
+        return off to labels[i].length
+    }
+
     private fun splitPoint(info: TlsHello.Info?, size: Int, cfg: DesyncConfig): Int {
         val p = when {
-            cfg.position == SplitPosition.FIXED || info == null || info.hostOffset < 0 -> cfg.fixedOffset
-            cfg.position == SplitPosition.SNI_START -> info.hostOffset + 1
-            else -> info.hostOffset + info.hostLength / 2
+            cfg.position == SplitPosition.FIXED || info == null || info.hostOffset < 0 || info.host == null -> cfg.fixedOffset
+            cfg.position == SplitPosition.SNI_START -> info.hostOffset + mainLabel(info.host).first + 1
+            else -> {
+                val (at, n) = mainLabel(info.host)
+                info.hostOffset + at + (n + 1) / 2
+            }
         }
         return p.coerceIn(1, size - 1)
     }
@@ -177,9 +197,10 @@ object DesyncEngine {
                 val re = recordSplit(b, cut)
                 if (re == null) listOf(WritePart(b.copyOfRange(0, cut)), WritePart(b.copyOfRange(cut, b.size)))
                 else {
-                    // First record ends at 5 + (cut - 5); cut the TCP stream inside the second half of the name.
+                    // First record ends at 5 + (cut - 5); cut the TCP stream inside the second half of the main label.
                     val firstRecordEnd = cut
-                    val tcpCut = (firstRecordEnd + 5 + maxOf(1, (info?.hostLength ?: 4) / 4)).coerceIn(1, re.size - 1)
+                    val nameLen = info?.host?.let { mainLabel(it).second } ?: (info?.hostLength ?: 4)
+                    val tcpCut = (firstRecordEnd + 5 + maxOf(1, nameLen / 4)).coerceIn(1, re.size - 1)
                     listOf(WritePart(re.copyOfRange(0, tcpCut)), WritePart(re.copyOfRange(tcpCut, re.size)))
                 }
             }
@@ -239,7 +260,8 @@ object DesyncEngine {
         if (!cfg.httpHostSplit || host == null || host.third < 2) {
             return DesyncPlan(listOf(WritePart(b)), b !== src, hostName, "http")
         }
-        val cut = host.second + host.third / 2
+        val (at, k) = mainLabel(hostName.orEmpty().substringBefore(':'))
+        val cut = (host.second + at + (k + 1) / 2).coerceIn(host.second + 1, host.second + host.third - 1)
         val lowTtl = cfg.method == DesyncMethod.DISORDER
         return DesyncPlan(listOf(WritePart(b.copyOfRange(0, cut), lowTtl = lowTtl), WritePart(b.copyOfRange(cut, b.size))), true, hostName, "http")
     }

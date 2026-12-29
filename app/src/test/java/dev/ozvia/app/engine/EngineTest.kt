@@ -96,6 +96,97 @@ class EngineTest {
         assertEquals("www.example.com", String(hello, info.hostOffset, info.hostLength))
     }
 
+    @Test fun mainLabelFindsRegistrableName() {
+        val cases = mapOf(
+            "clientsettingscdn.roblox.com" to "roblox",
+            "roblox.com" to "roblox",
+            "www.ornek.com.tr" to "ornek",
+            "www.bbc.co.uk" to "bbc",
+            "example.co.uk" to "example",
+            "com.tr" to "com",
+            "x.com" to "x",
+            "localhost" to "localhost",
+            "" to "",
+            "a..b" to "",
+        )
+        for ((host, want) in cases) {
+            val (off, len) = DesyncEngine.mainLabel(host)
+            assertEquals("mainLabel($host)", want, host.substring(off, off + len))
+        }
+    }
+
+    @Test fun splitAndRecordSplitCutInsideMainLabel() {
+        val hosts = listOf(
+            "clientsettingscdn.roblox.com" to "roblox.com",
+            "roblox.com" to "roblox.com",
+            "a.b.c.roblox.com" to "roblox.com",
+            "www.roblox.com" to "roblox.com",
+            "auth.roblox.com" to "roblox.com",
+            "apis.roblox.com" to "roblox.com",
+            "assetdelivery.roblox.com" to "roblox.com",
+            "setup.rbxcdn.com" to "rbxcdn.com",
+            "www.ornek.com.tr" to "ornek.com.tr",
+            "www.bbc.co.uk" to "bbc.co.uk",
+            "x.com" to "x.com",
+        )
+        val methods = listOf(
+            DesyncMethod.SPLIT,
+            DesyncMethod.DISORDER,
+            DesyncMethod.OOB,
+            DesyncMethod.TLS_RECORD,
+            DesyncMethod.TLS_RECORD_SPLIT,
+        )
+        for ((host, apex) in hosts) {
+            val hello = clientHello(host, padding = 128)
+            val info = TlsHello.parse(hello)!!
+            assertEquals(host, info.host)
+            val (labelOff, labelLen) = DesyncEngine.mainLabel(host)
+            val label = host.substring(labelOff, labelOff + labelLen)
+            for (method in methods) {
+                val plan = DesyncEngine.plan(hello, 443, DesyncConfig(method))
+                assertTrue("$method should apply for $host", plan.applied)
+                assertTrue("$method has empty part for $host", plan.parts.all { it.bytes.isNotEmpty() })
+                val wire = plan.parts.fold(ByteArray(0)) { acc, p -> acc + p.bytes }
+                if (method == DesyncMethod.TLS_RECORD || method == DesyncMethod.TLS_RECORD_SPLIT) {
+                    assertEquals(hello.size + 5, wire.size)
+                    assertArrayEquals(stripRecords(hello), stripRecords(wire))
+                    val wireStr = String(wire, Charsets.ISO_8859_1)
+                    assertFalse("$method left $apex intact for $host", wireStr.contains(apex))
+                    if (labelLen >= 2) {
+                        assertFalse("$method left main label $label intact for $host", wireStr.contains(label))
+                    }
+                } else {
+                    assertArrayEquals(hello, wire)
+                }
+                if (method != DesyncMethod.TLS_RECORD) {
+                    for (part in plan.parts) {
+                        val chunk = String(part.bytes, Charsets.ISO_8859_1)
+                        assertFalse("$method left $apex in one packet for $host", chunk.contains(apex))
+                        if (labelLen >= 2) {
+                            assertFalse("$method left main label $label in one packet for $host", chunk.contains(label))
+                        }
+                    }
+                }
+            }
+            val startPlan = DesyncEngine.plan(hello, 443, DesyncConfig(DesyncMethod.SPLIT, SplitPosition.SNI_START))
+            for (part in startPlan.parts) {
+                assertFalse("SNI_START left $apex intact for $host", String(part.bytes, Charsets.ISO_8859_1).contains(apex))
+            }
+        }
+    }
+
+    @Test fun httpHostSplitCutsInsideMainLabel() {
+        val req = "GET / HTTP/1.1\r\nHost: clientsettingscdn.roblox.com\r\nAccept: */*\r\n\r\n".toByteArray()
+        val plan = DesyncEngine.plan(req, 80, DesyncConfig(DesyncMethod.SPLIT))
+        assertEquals(2, plan.parts.size)
+        assertArrayEquals(req, plan.parts[0].bytes + plan.parts[1].bytes)
+        for (part in plan.parts) {
+            val s = String(part.bytes, Charsets.ISO_8859_1)
+            assertFalse("HTTP split left roblox.com intact", s.contains("roblox.com"))
+            assertFalse("HTTP split left roblox intact", s.contains("roblox"))
+        }
+    }
+
     @Test fun splitKeepsBytesAndCutsInsideName() {
         val hello = clientHello("discord.com")
         val plan = DesyncEngine.plan(hello, 443, DesyncConfig(DesyncMethod.SPLIT))
